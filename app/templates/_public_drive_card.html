@@ -1,0 +1,25 @@
+{% from "macros.html" import icon, company_logo %}
+<article class="card pdrive">
+  <div class="pdrive-head">
+    {{ company_logo(d.company) }}
+    <div>
+      <h3>{{ d.company }}</h3>
+      <p>{{ d.role }}</p>
+    </div>
+    <span class="pdrive-pkg">{{ d.package_label }}<small> LPA</small></span>
+  </div>
+  <ul class="pdrive-meta">
+    <li>{{ icon('pin') }}{{ d.location or 'Not specified' }}</li>
+    <li>{{ icon('cap') }}CGPA {{ '%g'|format(d.min_cgpa) }}+</li>
+    {% if d.job_type %}<li>{{ icon('briefcase') }}{{ d.job_type }}</li>{% endif %}
+    <li>{{ icon('calendar') }}Apply by {{ d.deadline|date }}</li>
+  </ul>
+  <div class="pdrive-foot">
+    <span class="muted small">{{ d.open_to }}</span>
+    {% if current_user.is_authenticated and not current_user.is_admin %}
+      <a href="{{ url_for('student.drive_detail', drive_id=d.id) }}" class="link-arrow">View {{ icon('arrow') }}</a>
+    {% else %}
+      <a href="{{ url_for('auth.login', next=url_for('student.drive_detail', drive_id=d.id)) }}" class="link-arrow">Apply {{ icon('arrow') }}</a>
+    {% endif %}
+  </div>
+</article>

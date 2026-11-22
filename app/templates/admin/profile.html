@@ -1,0 +1,36 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, avatar, csrf %}
+{% block title %}Admin Profile{% endblock %}
+{% block content %}
+{% set u = current_user %}
+<div class="card profile-head">
+  {{ avatar(u, 'lg') }}
+  <div class="profile-info">
+    <h1>{{ u.name }}</h1>
+    <p class="page-sub">Placement Cell Administrator &middot; {{ u.email }}</p>
+  </div>
+  <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline btn-sm">Change password</a>
+</div>
+
+<div class="card form-card">
+  <h2 class="card-title">Account details</h2>
+  <form method="post" class="form">
+    {{ csrf() }}
+    <div class="form-group">
+      <label for="name">Name</label>
+      <input type="text" id="name" name="name" value="{{ form.get('name', u.name) }}" minlength="2" maxlength="100" pattern="[\p{L} .'\-]+" title="Use letters, spaces, dots, hyphens and apostrophes only." required>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="email">Login email</label>
+        <input type="email" id="email" name="email" value="{{ form.get('email', u.email) }}" maxlength="120" required>
+      </div>
+      <div class="form-group">
+        <label for="phone">Phone</label>
+        <input type="tel" id="phone" name="phone" value="{{ form.get('phone', u.phone or '') }}" pattern="\+?[\d\s\(\)\-]{7,20}" title="Enter a valid phone number.">
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Save changes</button>
+  </form>
+</div>
+{% endblock %}

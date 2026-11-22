@@ -1,0 +1,52 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, csrf, empty, avatar %}
+{% block title %}Apply for students - {{ drive.company }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin.applicants', drive_id=drive.id) }}" class="back-link">&larr; Applicants</a>
+<div class="page-header">
+  <div>
+    <h1>Apply for students</h1>
+    <p class="page-sub">{{ drive.company }} &middot; {{ drive.role }}. Only eligible students who have not applied yet are listed ({{ already }} already applied).</p>
+  </div>
+</div>
+
+{% include "admin/_student_filters.html" %}
+
+<form method="post" class="card">
+  {{ csrf() }}
+  {% if students %}
+  <div class="bulk-bar">
+    <label class="check"><input type="checkbox" data-select-all="student_ids"> Select all {{ students|length }} student(s)</label>
+    <span class="muted small" data-selected-count>0 selected</span>
+    <button type="submit" class="btn btn-primary">{{ icon('check') }} Apply for selected</button>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th></th><th>Student</th><th>Department</th><th>Course</th><th>CGPA</th><th>Backlogs</th><th>Resume</th></tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td><input type="checkbox" name="student_ids" value="{{ s.id }}" aria-label="Select {{ s.name }}" class="row-check"></td>
+          <td>
+            <div class="cell-company">
+              {{ avatar(s, 'sm') }}
+              <div><span class="strong">{{ s.name }}</span><span class="muted small block">{{ s.roll_no }} &middot; {{ s.email }}</span></div>
+            </div>
+          </td>
+          <td>{{ s.department or '-' }}</td>
+          <td>{{ s.course }}</td>
+          <td>{{ '%g'|format(s.cgpa or 0) }}</td>
+          <td>{{ s.backlogs or 0 }}</td>
+          <td>{{ 'Yes' if s.resume else 'No' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty('No students to apply for', 'Everyone matching these filters has applied already or is not eligible for this drive.', 'users') }}
+  {% endif %}
+</form>
+{% endblock %}

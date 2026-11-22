@@ -1,0 +1,33 @@
+{% extends "layout_public.html" %}
+{% from "macros.html" import icon %}
+{% block title %}Open Drives{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="wrap">
+    <span class="kicker">Placement drives</span>
+    <h1>Open drives</h1>
+    <p>{{ drives|length }} drive{{ '' if drives|length == 1 else 's' }} accepting applications. Log in to check your eligibility and apply.</p>
+    <form method="get" class="hero-search">
+      {{ icon('search') }}
+      <input type="search" name="q" value="{{ search }}" maxlength="100" aria-label="Search" placeholder="Search by company, role or city">
+      <button type="submit" class="btn btn-primary">Search</button>
+    </form>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    {% if drives %}
+    <div class="drive-grid">
+      {% for d in drives %}
+        {% include "_public_drive_card.html" %}
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-card">
+      {% if search %}No open drives match "{{ search }}".{% else %}No drives are open right now. Check back soon.{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

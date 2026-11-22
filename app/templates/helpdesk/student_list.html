@@ -1,0 +1,68 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, empty, csrf %}
+{% block title %}Help desk{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Help desk</h1>
+    <p class="page-sub">Ask the placement cell anything about drives, interviews or your profile. You will get a notification when they reply.</p>
+  </div>
+</div>
+
+<div class="grid grid-main">
+  <div class="panel">
+    <div class="panel-head"><h2>My queries</h2></div>
+    {% if tickets %}
+    <ul class="ticket-list">
+      {% for t in tickets %}
+      <li>
+        <a href="{{ url_for('helpdesk.ticket', ticket_id=t.id) }}">
+          <span class="note-icon">{{ icon('send') }}</span>
+          <div class="grow">
+            <strong>{{ t.subject }}</strong>
+            <span class="muted small block">{{ t.category }}{% if t.drive %} &middot; {{ t.drive.company }}{% endif %} &middot; {{ t.messages|length }} message(s)</span>
+          </div>
+          <div class="ticket-meta">
+            <span class="badge ticket-{{ t.status|lower }}">{{ 'New reply' if t.status == 'Answered' else ('Waiting for reply' if t.status == 'Open' else 'Closed') }}</span>
+            <span class="muted small">{{ t.updated_at|datetime }}</span>
+          </div>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      {{ empty('No queries yet', 'Use the form to ask your first question.', 'send') }}
+    {% endif %}
+  </div>
+
+  <form method="post" class="panel form" data-main-form>
+    {{ csrf() }}
+    <div class="panel-head"><h2>Ask a question</h2></div>
+    <div class="form-group">
+      <label for="subject">Subject</label>
+      <input type="text" id="subject" name="subject" value="{{ form.get('subject', '') }}" minlength="5" maxlength="150"
+             placeholder="e.g. Unable to upload my resume" required>
+    </div>
+    <div class="form-group">
+      <label for="category">Category</label>
+      <select id="category" name="category" required>
+        <option value="">Select</option>
+        {% for c in categories %}<option {{ 'selected' if form.get('category') == c }}>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="drive_id">Related drive <span class="muted">(optional)</span></label>
+      <select id="drive_id" name="drive_id">
+        <option value="">None</option>
+        {% for d in drives %}<option value="{{ d.id }}" {{ 'selected' if form.get('drive_id') == d.id|string }}>{{ d.company }} - {{ d.role }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="message">Message</label>
+      <textarea id="message" name="message" rows="5" minlength="10" maxlength="3000" required
+                placeholder="Describe your question in detail">{{ form.get('message', '') }}</textarea>
+    </div>
+    <button type="submit" class="btn btn-primary btn-block">{{ icon('send') }} Send query</button>
+  </form>
+</div>
+{% endblock %}

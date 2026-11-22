@@ -1,0 +1,5 @@
+-r requirements.txt
+
+# only for the interview check-in kiosk (desktop app with a webcam), not needed on the server
+opencv-contrib-python==4.10.0.84
+numpy>=2.0

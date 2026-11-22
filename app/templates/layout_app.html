@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, avatar, flashes, error_summary %}
+{% block body_class %}app-body{% endblock %}
+{% block body %}
+{% set ep = request.endpoint or '' %}
+{% if current_user.is_admin %}
+  {% set nav = [
+    ('admin.dashboard', 'dashboard', 'Dashboard', ep == 'admin.dashboard'),
+    ('admin.drives', 'briefcase', 'Drives', 'drive' in ep or ep in ('admin.applicants', 'admin.offer', 'admin.interviews', 'admin.edit_interview')),
+    ('admin.students', 'users', 'Students', 'student' in ep),
+    ('admin.analytics', 'chart', 'Analytics', ep == 'admin.analytics'),
+    ('helpdesk.inbox', 'mail', 'Inbox', ep in ('admin.enquiries', 'helpdesk.inbox') or (ep.startswith('helpdesk.') and current_user.is_admin)),
+    ('setup.general', 'sliders', 'Settings', ep.startswith('setup.')),
+  ] %}
+  {% set account = [('admin.profile', 'user', 'Profile', ep == 'admin.profile')] %}
+{% else %}
+  {% set nav = [
+    ('student.dashboard', 'dashboard', 'Dashboard', ep == 'student.dashboard'),
+    ('student.drives', 'briefcase', 'Drives', 'drive' in ep),
+    ('student.applications', 'file', 'My applications', ep == 'student.applications'),
+    ('helpdesk.student_help', 'send', 'Help desk', ep.startswith('helpdesk.')),
+  ] %}
+  {% set account = [('student.profile', 'user', 'Profile', ep == 'student.profile')] %}
+{% endif %}
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <a href="{{ url_for('main.index') }}" class="brand">
+      <span class="brand-mark">{{ site.short_name }}</span>
+      <span class="brand-text">Placement Portal<small>{{ 'Placement Cell' if current_user.is_admin else 'Student' }}</small></span>
+    </a>
+
+    <nav class="side-nav">
+      <p class="side-label">Menu</p>
+      {% for endpoint, ic, label, active in nav %}
+      <a href="{{ url_for(endpoint) }}" class="{{ 'active' if active }}">
+        {{ icon(ic) }}<span>{{ label }}</span>
+        {% if endpoint == 'helpdesk.inbox' and (open_queries or unread_enquiries) %}<span class="side-count">{{ (open_queries or 0) + (unread_enquiries or 0) }}</span>{% endif %}
+        {% if endpoint == 'helpdesk.student_help' and answered_queries %}<span class="side-count">{{ answered_queries }}</span>{% endif %}
+      </a>
+      {% endfor %}
+      <p class="side-label">Account</p>
+      {% for endpoint, ic, label, active in account %}
+      <a href="{{ url_for(endpoint) }}" class="{{ 'active' if active }}">{{ icon(ic) }}<span>{{ label }}</span></a>
+      {% endfor %}
+      <a href="{{ url_for('auth.change_password') }}" class="{{ 'active' if ep == 'auth.change_password' }}">{{ icon('key') }}<span>Password</span></a>
+    </nav>
+
+    <div class="side-user">
+      {{ avatar(current_user, 'sm') }}
+      <div class="side-user-text">
+        <strong>{{ current_user.name }}</strong>
+        <span>{{ current_user.email }}</span>
+      </div>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="icon-btn" title="Logout" aria-label="Logout">{{ icon('logout') }}</button>
+      </form>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop"></div>
+
+  <div class="app-main">
+    <header class="topbar">
+      <button class="icon-btn topbar-menu" type="button" aria-label="Menu" data-toggle="sidebar">{{ icon('menu') }}</button>
+      <div class="topbar-title">
+        <span class="crumb">{{ 'Placement Cell' if current_user.is_admin else 'Student' }}</span>
+        <strong>{% block page_title %}{{ self.title() }}{% endblock %}</strong>
+      </div>
+      <div class="topbar-actions">
+        {% if current_user.is_admin %}
+          <a href="{{ url_for('admin.new_drive') }}" class="btn btn-primary btn-sm">{{ icon('plus') }}<span class="hide-sm">New drive</span></a>
+        {% else %}
+          <a href="{{ url_for('student.drives', view='eligible') }}" class="btn btn-primary btn-sm">{{ icon('search') }}<span class="hide-sm">Find drives</span></a>
+        {% endif %}
+        <span class="topbar-date hide-sm">{{ icon('calendar') }}{{ today_label }}</span>
+        {% set unread = current_user.unread_count %}
+        <a href="{{ url_for('main.notifications') }}" class="icon-btn bell {{ 'active' if ep == 'main.notifications' }}"
+           title="Notifications" aria-label="Notifications">
+          {{ icon('bell') }}{% if unread %}<span class="bell-count">{{ unread if unread < 100 else '99+' }}</span>{% endif %}
+        </a>
+      </div>
+    </header>
+
+    <main class="app-content">
+      {{ flashes() }}
+      {{ error_summary(errors) }}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

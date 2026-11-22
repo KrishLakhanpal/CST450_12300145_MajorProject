@@ -1,0 +1,53 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, csrf, empty %}
+{% block title %}Profile fields{% endblock %}
+{% block content %}
+{% include "setup/_tabs.html" %}
+
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Profile fields</h2>
+      <p class="muted small no-margin">Extra details students fill in on their profile. Shown to the placement cell and in CSV exports.</p>
+    </div>
+    <a href="{{ url_for('setup.edit_field') }}" class="btn btn-primary">{{ icon('plus') }} Add field</a>
+  </div>
+  {% if fields %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Order</th><th>Field</th><th>Type</th><th>Required</th><th>Answers</th><th>Status</th><th class="right">Actions</th></tr></thead>
+      <tbody>
+        {% for f in fields %}
+        <tr class="{{ 'row-muted' if not f.active }}">
+          <td>{{ f.position }}</td>
+          <td>
+            <span class="strong">{{ f.label }}</span>
+            {% if f.option_list %}<span class="muted small block">{{ f.option_list|join(', ') }}</span>{% endif %}
+          </td>
+          <td>{{ f.type_label }}</td>
+          <td>{{ 'Yes' if f.required else 'No' }}</td>
+          <td>{{ f.values|selectattr('value')|list|length }}</td>
+          <td><span class="badge {{ 'badge-eligible' if f.active else 'badge-muted' }}">{{ 'Active' if f.active else 'Hidden' }}</span></td>
+          <td class="right">
+            <div class="actions">
+              <a href="{{ url_for('setup.edit_field', field_id=f.id) }}" class="icon-btn" title="Edit">{{ icon('edit') }}</a>
+              <form method="post" action="{{ url_for('setup.toggle_field', field_id=f.id) }}">
+                {{ csrf() }}
+                <button type="submit" class="btn btn-outline btn-sm">{{ 'Hide' if f.active else 'Show' }}</button>
+              </form>
+              <form method="post" action="{{ url_for('setup.delete_field', field_id=f.id) }}" data-confirm="Delete {{ f.label }} and every student's answer?">
+                {{ csrf() }}
+                <button type="submit" class="icon-btn icon-btn-danger" title="Delete">{{ icon('trash') }}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty('No profile fields', 'Add fields such as 10th percentage, gap years or preferred location.', 'list') }}
+  {% endif %}
+</div>
+{% endblock %}

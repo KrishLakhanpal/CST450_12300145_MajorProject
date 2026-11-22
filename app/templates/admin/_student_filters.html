@@ -1,0 +1,33 @@
+{% from "macros.html" import icon %}
+<form method="get" class="panel filters">
+  <div class="filters-grid">
+    <div class="form-group">
+      <label for="f-q">Search</label>
+      <input type="search" id="f-q" name="q" value="{{ filters.q }}" placeholder="Name, email or roll no" maxlength="100">
+    </div>
+    {% for kind, label in [('program', 'Programme'), ('department', 'Department'), ('branch', 'Branch'), ('batch', 'Batch')] %}
+    <div class="form-group">
+      <label for="f-{{ kind }}">{{ label }}</label>
+      <select id="f-{{ kind }}" name="{{ kind }}">
+        <option value="">All</option>
+        {% for o in lists[kind] %}
+        <option value="{{ o.id }}" {{ 'selected' if filters[kind] == o.id }}>{{ o.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endfor %}
+    <div class="form-group">
+      <label for="f-section">Section</label>
+      <input type="text" id="f-section" name="section" value="{{ filters.section }}" maxlength="20" placeholder="e.g. A">
+    </div>
+    <div class="form-group">
+      <label for="f-cgpa">Minimum CGPA</label>
+      <input type="number" id="f-cgpa" name="min_cgpa" step="0.01" min="0" max="10"
+             value="{{ filters.min_cgpa if filters.min_cgpa is not none else '' }}" placeholder="e.g. 6">
+    </div>
+  </div>
+  <div class="filters-actions">
+    <button type="submit" class="btn btn-secondary">{{ icon('search') }} Apply filters</button>
+    <a href="{{ request.path }}" class="btn btn-outline">Clear</a>
+  </div>
+</form>

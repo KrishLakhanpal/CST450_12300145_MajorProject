@@ -1,0 +1,44 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, stage_badge, empty, score_bar %}
+{% block title %}My Applications{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>My applications</h1>
+    <p class="page-sub">{{ apps|length }} application(s) submitted.</p>
+  </div>
+</div>
+
+<div class="card">
+  {% if apps %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Company</th><th>Role</th><th>Package</th><th>Next interview</th><th>Resume match</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for a in apps %}
+        <tr>
+          <td><a href="{{ url_for('student.drive_detail', drive_id=a.drive_id) }}" class="strong">{{ a.drive.company }}</a></td>
+          <td>{{ a.drive.role }}</td>
+          <td>
+            {% if a.has_offer_details %}<strong class="offer-line">{{ '%g'|format(a.offer_package) }} LPA offered</strong>
+            {% else %}{{ a.drive.package_label }} LPA{% endif %}
+          </td>
+          <td>
+            {% if a.upcoming_interviews %}{% set i = a.upcoming_interviews[0] %}
+              {{ i.scheduled_at.strftime('%d %b, %I:%M %p') }}<span class="muted small block">{{ i.round_name }}</span>
+            {% else %}<span class="muted">-</span>{% endif %}
+          </td>
+          <td>{{ score_bar(a.match_score) }}</td>
+          <td>{{ stage_badge(a.stage) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty('No applications yet', 'Find a drive you are eligible for and apply.') }}
+  {% endif %}
+</div>
+{% endblock %}

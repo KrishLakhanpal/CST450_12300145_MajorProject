@@ -1,0 +1,36 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, csrf %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+{% include "setup/_tabs.html" %}
+
+{% set rules = {
+  'institution': 'minlength="2" maxlength="150" required',
+  'short_name': 'maxlength="6" pattern="[A-Za-z0-9]{1,6}" title="Up to 6 letters or numbers." required',
+  'city': 'maxlength="60"',
+  'cell_name': 'minlength="3" maxlength="100" required',
+  'address': 'maxlength="300"',
+  'email': 'maxlength="120"',
+  'phone': 'pattern="\\+?[\\d\\s\\(\\)\\-]{7,20}" title="Enter a valid phone number."',
+  'office_hours': 'maxlength="100"',
+  'email_domain': 'maxlength="100" pattern="@?([A-Za-z0-9\\-]+\\.)+[A-Za-z]{2,}" title="A domain such as davuniversity.in"',
+  'season': 'maxlength="20" pattern="\\d{4}(\\-\\d{2}|\\-\\d{4})?" title="A year or range, for example 2026-27."',
+} %}
+{% set types = {'email': 'email', 'phone': 'tel'} %}
+
+<form method="post" class="form card form-card">
+  {{ csrf() }}
+  <h2 class="card-title">Institution and contact details</h2>
+  <p class="hint form-hint">Shown on the website, in the header and footer, and on every page of the portal.</p>
+  <div class="form-row">
+    {% for key, label, default in fields %}
+    <div class="form-group">
+      <label for="{{ key }}">{{ label }}</label>
+      <input type="{{ types.get(key, 'text') }}" id="{{ key }}" name="{{ key }}" value="{{ form.get(key, site[key]) }}"
+             placeholder="{{ default }}" {{ rules.get(key, '')|safe }}>
+    </div>
+    {% endfor %}
+  </div>
+  <button type="submit" class="btn btn-primary">{{ icon('check') }} Save settings</button>
+</form>
+{% endblock %}

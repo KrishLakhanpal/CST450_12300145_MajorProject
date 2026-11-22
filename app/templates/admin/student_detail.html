@@ -1,0 +1,93 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, avatar, stage_badge, empty, csrf, score_bar %}
+{% block title %}{{ student.name }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin.students') }}" class="back-link">&larr; All students</a>
+
+<div class="card profile-head">
+  {{ avatar(student, 'lg') }}
+  <div class="profile-info">
+    <h1>{{ student.name }}</h1>
+    <p class="page-sub">{{ student.roll_no }} &middot; {{ student.course }} &middot; {{ student.email }}</p>
+    <div class="chips">
+      <span class="chip">CGPA {{ '%g'|format(student.cgpa or 0) }}</span>
+      <span class="chip">{{ student.backlogs or 0 }} backlog(s)</span>
+      {% if student.phone %}<span class="chip">{{ student.phone }}</span>{% endif %}
+      {% if student.linkedin %}<a href="{{ student.linkedin }}" target="_blank" rel="noopener" class="chip chip-link">LinkedIn</a>{% endif %}
+      {% if student.github %}<a href="{{ student.github }}" target="_blank" rel="noopener" class="chip chip-link">GitHub</a>{% endif %}
+    </div>
+  </div>
+  <div class="actions">
+    {% if student.resume %}
+    <a href="{{ url_for('main.resume', user_id=student.id) }}" target="_blank" class="btn btn-secondary btn-sm">View resume</a>
+    {% endif %}
+    <form method="post" action="{{ url_for('admin.delete_student', student_id=student.id) }}" data-confirm="Remove {{ student.name }} and all their applications?">
+      {{ csrf() }}
+      <button type="submit" class="btn btn-outline-danger btn-sm">Remove student</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid grid-main">
+  <div class="card">
+    <h2 class="card-title">Student details</h2>
+    <ul class="meta-list two-col">
+      <li><span>Name</span>{{ student.name }}</li>
+      <li><span>Roll number</span>{{ student.roll_no or '-' }}</li>
+      <li><span>Email</span><a href="mailto:{{ student.email }}">{{ student.email }}</a></li>
+      <li><span>Mobile</span>{{ student.phone or '-' }}</li>
+      <li><span>Programme</span>{{ student.program or '-' }}</li>
+      <li><span>Department</span>{{ student.department or '-' }}</li>
+      <li><span>Branch</span>{{ student.branch or '-' }}</li>
+      <li><span>Section</span>{{ student.section_name or '-' }}</li>
+      <li><span>Batch</span>{{ student.batch or '-' }}</li>
+      <li><span>CGPA</span>{{ '%g'|format(student.cgpa or 0) }}</li>
+      {% for f in extra_fields %}<li><span>{{ f.label }}</span>{{ student.field_value(f) or '-' }}</li>{% endfor %}
+    </ul>
+  </div>
+
+  <form method="post" action="{{ url_for('admin.reset_student_password', student_id=student.id) }}" class="card form">
+    {{ csrf() }}
+    <h2 class="card-title">Set a new password</h2>
+    <p class="muted small">Use this when a student cannot reset it by email. They will get a notification.</p>
+    <div class="form-group">
+      <label for="password">New password</label>
+      <input type="text" id="password" name="password" autocomplete="off" maxlength="128" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}" title="{{ PASSWORD_RULES }}" required>
+      <p class="hint">{{ PASSWORD_RULES }}</p>
+    </div>
+    <button type="submit" class="btn btn-secondary btn-block">{{ icon('key') }} Set password</button>
+  </form>
+</div>
+
+{% if student.bio %}
+<div class="card">
+  <h2 class="card-title">About</h2>
+  <p class="prewrap">{{ student.bio }}</p>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2 class="card-title">Applications</h2>
+  {% if apps %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Company</th><th>Role</th><th>Applied on</th><th>Resume match</th><th>Checked in</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for a in apps %}
+        <tr>
+          <td><a href="{{ url_for('admin.applicants', drive_id=a.drive_id) }}" class="strong">{{ a.drive.company }}</a></td>
+          <td>{{ a.drive.role }}</td>
+          <td>{{ a.applied_at|date }}</td>
+          <td>{{ score_bar(a.match_score) }}</td>
+          <td>{{ a.checked_in_at|datetime if a.checked_in else 'No' }}</td>
+          <td>{{ stage_badge(a.stage) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty('No applications yet') }}
+  {% endif %}
+</div>
+{% endblock %}

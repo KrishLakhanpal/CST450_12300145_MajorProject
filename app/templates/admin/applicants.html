@@ -1,0 +1,93 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, stage_badge, empty, csrf, score_bar %}
+{% block title %}Applicants - {{ drive.company }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin.drives') }}" class="back-link">&larr; All drives</a>
+<div class="page-header">
+  <div>
+    <h1>{{ drive.company }} applicants</h1>
+    <p class="page-sub">{{ drive.role }} &middot; Drive on {{ drive.drive_date|date }} &middot; Sorted by resume match</p>
+  </div>
+  <div class="actions">
+    <a href="{{ url_for('admin.bulk_apply', drive_id=drive.id) }}" class="btn btn-primary">{{ icon('users') }} Apply for students</a>
+    <a href="{{ url_for('admin.bulk_schedule', drive_id=drive.id) }}" class="btn btn-outline">{{ icon('calendar') }} Schedule interviews</a>
+    <a href="{{ url_for('admin.questions', drive_id=drive.id) }}" class="btn btn-outline">{{ icon('list') }} Questions</a>
+    <a href="{{ url_for('admin.edit_drive', drive_id=drive.id) }}" class="btn btn-outline">{{ icon('edit') }} Edit drive</a>
+    <a href="{{ url_for('admin.export_applicants', drive_id=drive.id, stage=stage_id) }}" class="btn btn-secondary">{{ icon('download') }} Export CSV</a>
+  </div>
+</div>
+
+<div class="toolbar">
+  <div class="tabs">
+    <a href="{{ url_for('admin.applicants', drive_id=drive.id) }}" class="{{ 'active' if not stage_id }}">All <span class="count">{{ drive.applications|length }}</span></a>
+    {% for s in all_stages %}
+    <a href="{{ url_for('admin.applicants', drive_id=drive.id, stage=s.id) }}" class="{{ 'active' if stage_id == s.id }}">{{ s.name }} <span class="count">{{ counts[s.id] }}</span></a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  {% if apps %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Student</th><th>Course</th><th>CGPA</th><th>Resume match</th><th>Checked in</th><th>Stage</th><th class="right">Move to</th></tr>
+      </thead>
+      <tbody>
+        {% for a in apps %}
+        <tr>
+          <td>
+            <a href="{{ url_for('admin.student_detail', student_id=a.student_id) }}" class="strong">{{ a.student.name }}</a>
+            <span class="muted small block">{{ a.student.roll_no }} &middot; <a href="{{ url_for('main.resume', user_id=a.student_id) }}" target="_blank">Resume</a></span>
+            {% if drive.questions %}
+            <details class="answers">
+              <summary>Answers</summary>
+              <ul>
+                {% for q in drive.questions %}<li><span>{{ q.label }}</span>{{ a.answer_to(q) or '-' }}</li>{% endfor %}
+              </ul>
+            </details>
+            {% endif %}
+          </td>
+          <td>{{ a.student.course }}</td>
+          <td>{{ '%g'|format(a.student.cgpa or 0) }}</td>
+          <td>
+            {{ score_bar(a.match_score) }}
+            {% if a.matched_list %}<span class="muted small block">{{ a.matched_skills }}</span>{% endif %}
+          </td>
+          <td>{{ 'Yes' if a.checked_in else 'No' }}</td>
+          <td>
+            {{ stage_badge(a.stage) }}
+            {% if a.upcoming_interviews %}
+              {% set nxt = a.upcoming_interviews[0] %}
+              <span class="muted small block">{{ nxt.round_name }}: {{ nxt.scheduled_at.strftime('%d %b, %I:%M %p') }}</span>
+            {% endif %}
+            {% if a.has_offer_details %}<span class="small block offer-line">Offer: {{ '%g'|format(a.offer_package) }} LPA</span>{% endif %}
+          </td>
+          <td class="right">
+            <form method="post" action="{{ url_for('admin.update_status', app_id=a.id) }}" class="inline-form">
+              {{ csrf() }}
+              <input type="hidden" name="next" value="{{ request.full_path }}">
+              <select name="stage" aria-label="Stage">
+                {% for s in all_stages %}
+                <option value="{{ s.id }}" {{ 'selected' if a.stage_id == s.id }}>{{ s.name }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-secondary btn-sm">Save</button>
+            </form>
+            <div class="actions row-links">
+              <a href="{{ url_for('admin.interviews', app_id=a.id) }}" class="small">{{ icon('calendar') }} Interviews{% if a.interviews %} ({{ a.interviews|length }}){% endif %}</a>
+              {% if a.stage.kind == 'offer' %}
+              <a href="{{ url_for('admin.offer', app_id=a.id) }}" class="small">{{ icon('award') }} {{ 'Edit offer' if a.has_offer_details else 'Add offer' }}</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty('No applicants here', 'Applications will appear as students apply.', 'users') }}
+  {% endif %}
+</div>
+{% endblock %}

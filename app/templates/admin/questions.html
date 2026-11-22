@@ -1,0 +1,51 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, empty, csrf %}
+{% block title %}Questions - {{ drive.company }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin.drives') }}" class="back-link">&larr; All drives</a>
+<div class="page-header">
+  <div>
+    <h1>Application questions</h1>
+    <p class="page-sub">{{ drive.company }} &middot; {{ drive.role }}. Students answer these when they apply.</p>
+  </div>
+  <div class="actions">
+    <a href="{{ url_for('admin.edit_drive', drive_id=drive.id) }}" class="btn btn-outline">{{ icon('edit') }} Edit drive</a>
+    <a href="{{ url_for('admin.edit_question', drive_id=drive.id) }}" class="btn btn-primary">{{ icon('plus') }} Add question</a>
+  </div>
+</div>
+
+<div class="panel">
+  {% if drive.questions %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Order</th><th>Question</th><th>Type</th><th>Required</th><th>Answers</th><th class="right">Actions</th></tr></thead>
+      <tbody>
+        {% for q in drive.questions %}
+        <tr>
+          <td>{{ q.position }}</td>
+          <td>
+            <span class="strong">{{ q.label }}</span>
+            {% if q.option_list %}<span class="muted small block">{{ q.option_list|join(', ') }}</span>{% endif %}
+          </td>
+          <td>{{ q.type_label }}</td>
+          <td>{{ 'Yes' if q.required else 'No' }}</td>
+          <td>{{ q.answers|length }}</td>
+          <td class="right">
+            <div class="actions">
+              <a href="{{ url_for('admin.edit_question', drive_id=drive.id, question_id=q.id) }}" class="icon-btn" title="Edit">{{ icon('edit') }}</a>
+              <form method="post" action="{{ url_for('admin.delete_question', drive_id=drive.id, question_id=q.id) }}" data-confirm="Delete this question and its answers?">
+                {{ csrf() }}
+                <button type="submit" class="icon-btn icon-btn-danger" title="Delete">{{ icon('trash') }}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty('No questions for this drive', 'Add questions such as "Willing to relocate?" or "Expected joining date".', 'list') }}
+  {% endif %}
+</div>
+{% endblock %}

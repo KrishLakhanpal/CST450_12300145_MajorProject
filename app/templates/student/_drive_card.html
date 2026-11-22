@@ -1,0 +1,30 @@
+{% from "macros.html" import icon, company_logo, stage_badge %}
+<a href="{{ url_for('student.drive_detail', drive_id=drive.id) }}" class="card drive-card">
+  <div class="drive-top">
+    {{ company_logo(drive.company) }}
+    <div class="drive-top-text">
+      <p class="drive-company">{{ drive.company }}</p>
+      <p class="drive-role">{{ drive.role }}</p>
+    </div>
+    <span class="drive-pkg">{{ drive.package_label }}<small> LPA</small></span>
+  </div>
+  <ul class="drive-meta">
+    <li>{{ icon('pin') }}{{ drive.location or 'Not specified' }}</li>
+    {% if drive.job_type %}<li>{{ icon('briefcase') }}{{ drive.job_type }}</li>{% endif %}
+    <li>{{ icon('calendar') }}Apply by {{ drive.deadline|date }}</li>
+  </ul>
+  <div class="drive-foot">
+    {% if application %}
+      {{ stage_badge(application.stage) }}
+    {% elif not drive.is_open %}
+      <span class="badge badge-closed">Closed</span>
+    {% elif drive.is_eligible(current_user) %}
+      <span class="badge badge-eligible">Eligible</span>
+    {% else %}
+      <span class="badge badge-muted">Not eligible</span>
+    {% endif %}
+    {% if drive.is_open and not application %}
+      <span class="muted small">{{ 'Closes today' if drive.days_left == 0 else drive.days_left ~ ' days left' }}</span>
+    {% endif %}
+  </div>
+</a>

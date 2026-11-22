@@ -1,0 +1,138 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, stage_badge, empty, company_logo, donut %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Welcome back, {{ current_user.name }}</h1>
+    <p class="page-sub">Here is how the placement season is going.</p>
+  </div>
+  <div class="actions">
+    <a href="{{ url_for('admin.analytics') }}" class="btn btn-outline">{{ icon('chart') }} Analytics</a>
+    <a href="{{ url_for('admin.new_drive') }}" class="btn btn-primary">{{ icon('plus') }} Post new drive</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><span class="kpi-icon tone-blue">{{ icon('users') }}</span><div><span>Registered students</span><strong>{{ stats.students }}</strong></div></div>
+  <div class="kpi"><span class="kpi-icon tone-gold">{{ icon('briefcase') }}</span><div><span>Open drives</span><strong>{{ stats.open_drives }}</strong></div></div>
+  <div class="kpi"><span class="kpi-icon tone-purple">{{ icon('file') }}</span><div><span>Applications</span><strong>{{ stats.applications }}</strong></div></div>
+  <div class="kpi"><span class="kpi-icon tone-green">{{ icon('award') }}</span><div><span>Students placed</span><strong>{{ stats.placed }}</strong><em>{{ stats.rate }}% placement rate</em></div></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="panel">
+    <div class="panel-head"><h2>Application pipeline</h2><a href="{{ url_for('admin.analytics') }}" class="link-arrow">Details {{ icon('arrow') }}</a></div>
+    {{ donut(segments, total_apps) }}
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>Placement by branch</h2></div>
+    {% if branches %}
+    <div class="bars">
+      {% for r in branches %}
+      <div class="bar-row">
+        <span class="bar-label">{{ r.name }}</span>
+        <div class="bar-track"><div class="bar-fill" style="width: {{ r.rate }}%"></div></div>
+        <span class="bar-value">{{ r.placed }}/{{ r.total }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+      {{ empty('No students yet', 'Branch results appear once students register.', 'users') }}
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-main">
+  <div class="panel">
+    <div class="panel-head"><h2>Latest applications</h2><a href="{{ url_for('admin.drives') }}" class="link-arrow">All drives {{ icon('arrow') }}</a></div>
+    {% if recent %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Student</th><th>Drive</th><th>Match</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for a in recent %}
+          <tr>
+            <td>
+              <a href="{{ url_for('admin.student_detail', student_id=a.student_id) }}" class="strong">{{ a.student.name }}</a>
+              <span class="muted small block">{{ a.student.course }} &middot; {{ a.applied_at|date }}</span>
+            </td>
+            <td>
+              <div class="cell-company">
+                {{ company_logo(a.drive.company, 'sm') }}
+                <a href="{{ url_for('admin.applicants', drive_id=a.drive_id) }}">{{ a.drive.company }}</a>
+              </div>
+            </td>
+            <td>{{ '%g'|format(a.match_score) }}%</td>
+            <td>{{ stage_badge(a.stage) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {{ empty('No applications yet', 'They will appear as students apply.', 'file') }}
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    <div class="panel">
+      <div class="panel-head"><h2>Upcoming drives</h2></div>
+      {% if upcoming %}
+      <ul class="timeline">
+        {% for d in upcoming %}
+        <li>
+          <span class="date-chip"><b>{{ d.drive_date.strftime('%d') }}</b>{{ d.drive_date.strftime('%b') }}</span>
+          <div>
+            <a href="{{ url_for('admin.applicants', drive_id=d.id) }}" class="strong">{{ d.company }}</a>
+            <span class="muted small block">{{ d.role }} &middot; {{ d.applications|length }} applicant(s)</span>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        {{ empty('No upcoming drives', 'Post a drive to get started.', 'calendar') }}
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Closing this week</h2></div>
+      {% if closing %}
+      <ul class="timeline">
+        {% for d in closing %}
+        <li>
+          <span class="date-chip {{ 'urgent' if d.days_left <= 2 }}"><b>{{ d.deadline.strftime('%d') }}</b>{{ d.deadline.strftime('%b') }}</span>
+          <div>
+            <span class="strong">{{ d.company }}</span>
+            <span class="muted small block">{{ 'Closes today' if d.days_left == 0 else d.days_left ~ ' days left' }}</span>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        {{ empty('No deadlines this week', '', 'clock') }}
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Enquiries</h2>
+        <a href="{{ url_for('admin.enquiries') }}" class="link-arrow">Inbox {{ icon('arrow') }}</a>
+      </div>
+      {% if enquiries %}
+      <ul class="msg-list">
+        {% for e in enquiries %}
+        <li class="{{ 'unread' if not e.is_read }}">
+          <strong>{{ e.name }}{% if e.organisation %} <span class="muted">&middot; {{ e.organisation }}</span>{% endif %}</strong>
+          <p>{{ e.message|truncate(80) }}</p>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        {{ empty('No enquiries yet', 'Messages from the website contact form land here.', 'mail') }}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

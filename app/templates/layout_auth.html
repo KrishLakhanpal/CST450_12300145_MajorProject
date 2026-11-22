@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, flashes, error_summary %}
+{% block body_class %}auth-body{% endblock %}
+{% block body %}
+<div class="auth">
+  <section class="auth-side">
+    <a href="{{ url_for('main.index') }}" class="brand">
+      <span class="brand-mark">{{ site.short_name }}</span>
+      <span class="brand-text">Placement Portal<small>{{ site.institution }}{{ ", " ~ site.city if site.city }}</small></span>
+    </a>
+    <div class="auth-side-body">
+      <h2>{% block side_title %}Every placement drive, one login away.{% endblock %}</h2>
+      <ul class="auth-points">
+        <li>{{ icon('check') }} See the drives you are eligible for instantly</li>
+        <li>{{ icon('check') }} Apply with one resume and get a skill match score</li>
+        <li>{{ icon('check') }} Track shortlists, interviews and offers live</li>
+      </ul>
+    </div>
+    <p class="auth-side-foot">{{ site.cell_name }}</p>
+  </section>
+
+  <section class="auth-main">
+    <div class="auth-box {% block box_class %}{% endblock %}">
+      <a href="{{ url_for('main.index') }}" class="back-link">&larr; Back to website</a>
+      {{ flashes() }}
+      {{ error_summary(errors) }}
+      {% block content %}{% endblock %}
+    </div>
+  </section>
+</div>
+{% endblock %}

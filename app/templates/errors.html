@@ -1,0 +1,11 @@
+{% extends "layout_public.html" %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap error-page">
+    <p class="error-code">{{ code }}</p>
+    <h1>{{ message }}</h1>
+    <a href="{{ url_for('main.index') }}" class="btn btn-primary">Back to home</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, csrf, avatar %}
+{% block title %}Team{% endblock %}
+{% block content %}
+{% include "setup/_tabs.html" %}
+
+<div class="grid grid-main">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Placement cell team</h2>
+      <span class="muted small">{{ admins|length }} admin account(s)</span>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Member</th><th>Phone</th><th>Added on</th><th class="right"></th></tr></thead>
+        <tbody>
+          {% for a in admins %}
+          <tr>
+            <td>
+              <div class="cell-company">
+                {{ avatar(a, 'sm') }}
+                <div><span class="strong">{{ a.name }}{% if a.id == current_user.id %} <span class="muted">(you)</span>{% endif %}</span><span class="muted small block">{{ a.email }}</span></div>
+              </div>
+            </td>
+            <td>{{ a.phone or '-' }}</td>
+            <td>{{ a.created_at|date }}</td>
+            <td class="right">
+              {% if a.id != current_user.id %}
+              <form method="post" action="{{ url_for('setup.remove_admin', user_id=a.id) }}" data-confirm="Remove {{ a.name }} from the team?">
+                {{ csrf() }}
+                <button type="submit" class="btn btn-outline-danger btn-sm">Remove</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <form method="post" class="panel form">
+    {{ csrf() }}
+    <div class="panel-head"><h2>Add team member</h2></div>
+    <div class="form-group">
+      <label for="name">Name</label>
+      <input type="text" id="name" name="name" value="{{ form.get('name', '') }}" minlength="2" maxlength="100" pattern="[\p{L} .'\-]+" title="Use letters, spaces, dots, hyphens and apostrophes only." required>
+    </div>
+    <div class="form-group">
+      <label for="email">Login email</label>
+      <input type="email" id="email" name="email" value="{{ form.get('email', '') }}" maxlength="120" required>
+    </div>
+    <div class="form-group">
+      <label for="password">Temporary password</label>
+      <input type="password" id="password" name="password" maxlength="128" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}" title="{{ PASSWORD_RULES }}" required>
+      <p class="hint">{{ PASSWORD_RULES }} Ask them to change it after the first login.</p>
+    </div>
+    <div class="form-group">
+      <label for="confirm_password">Confirm password</label>
+      <input type="password" id="confirm_password" name="confirm_password" data-match="password" required>
+    </div>
+    <button type="submit" class="btn btn-primary btn-block">{{ icon('plus') }} Add admin</button>
+  </form>
+</div>
+{% endblock %}

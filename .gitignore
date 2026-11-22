@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+instance/
+.env
+
+# large dummy files used only to test the upload size limit
+test_data/invalid_files/large_photo.png
+test_data/invalid_files/too_large_resume.pdf

@@ -1,0 +1,51 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, avatar, empty %}
+{% block title %}Students{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Students</h1>
+    <p class="page-sub">{{ students|length }} student(s)</p>
+  </div>
+</div>
+
+{% include "admin/_student_filters.html" %}
+
+<div class="card">
+  {% if students %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Student</th><th>Roll no</th><th>Phone</th><th>Department</th><th>Course</th><th>CGPA</th><th>Backlogs</th><th>Applications</th><th>Resume</th><th>Placed</th></tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td>
+            <div class="cell-company">
+              {{ avatar(s, 'sm') }}
+              <div>
+                <a href="{{ url_for('admin.student_detail', student_id=s.id) }}" class="strong">{{ s.name }}</a>
+                <span class="muted small block">{{ s.email }}</span>
+              </div>
+            </div>
+          </td>
+          <td>{{ s.roll_no }}</td>
+          <td>{{ s.phone or '-' }}</td>
+          <td>{{ s.department or '-' }}</td>
+          <td>{{ s.course }}</td>
+          <td>{{ '%g'|format(s.cgpa or 0) }}</td>
+          <td>{{ s.backlogs or 0 }}</td>
+          <td>{{ s.applications|length }}</td>
+          <td>{% if s.resume %}<a href="{{ url_for('main.resume', user_id=s.id) }}" target="_blank">View</a>{% else %}<span class="muted">Missing</span>{% endif %}</td>
+          <td>{% if s.id in placed %}<span class="badge badge-selected">Placed</span>{% else %}<span class="muted">-</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty('No students found') }}
+  {% endif %}
+</div>
+{% endblock %}

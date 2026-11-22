@@ -1,0 +1,33 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, csrf %}
+{% block title %}Links - {{ option.name }}{% endblock %}
+{% block content %}
+{% set parent_plural = OPTION_KINDS[parent_kind][0] %}
+<a href="{{ url_for('setup.lists', kind=option.kind) }}" class="back-link">&larr; {{ OPTION_KINDS[option.kind][0] }}</a>
+<div class="page-header">
+  <div>
+    <h1>{{ OPTION_KINDS[option.kind][1] }} {{ option.name }}</h1>
+    <p class="page-sub">
+      Choose the departments this branch belongs to.
+      Leave everything unticked to make it available for all {{ parent_plural|lower }}.
+    </p>
+  </div>
+</div>
+
+<form method="post" class="card form form-card narrow">
+  {{ csrf() }}
+  {% set picked = form.getlist('parents') if form else option.parents|map(attribute='id')|map('string')|list %}
+  <div class="form-group">
+    <label>{{ parent_plural }}</label>
+    <div class="checkbox-list">
+      {% for p in parents %}
+      <label class="check"><input type="checkbox" name="parents" value="{{ p.id }}" {{ 'checked' if p.id|string in picked }}> {{ p.name }}</label>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{{ icon('check') }} Save links</button>
+    <a href="{{ url_for('setup.lists', kind=option.kind) }}" class="btn btn-outline">Cancel</a>
+  </div>
+</form>
+{% endblock %}

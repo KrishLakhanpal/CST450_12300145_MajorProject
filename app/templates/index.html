@@ -1,0 +1,280 @@
+{% extends "layout_public.html" %}
+{% from "macros.html" import icon, csrf, company_logo %}
+{% block title %}Training &amp; Placement Cell{% endblock %}
+{% block content %}
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <span class="pill"><span class="pulse"></span>Placement season {{ site.season }} &middot; {{ stats.open_drives }} drive{{ '' if stats.open_drives == 1 else 's' }} open for applications</span>
+      <h1>Your route from <span class="hl">campus</span> to <span class="hl">career</span> starts here.</h1>
+      <p class="lead">The {{ site.institution }} placement portal lists every company drive, checks your eligibility in seconds, scores your resume against the role and keeps you updated until the offer letter.</p>
+      <div class="hero-actions">
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Create student account {{ icon('arrow') }}</a>
+        <a href="{{ url_for('main.drives') }}" class="btn btn-ghost btn-lg">Explore open drives</a>
+      </div>
+      <ul class="hero-trust">
+        <li><strong>{{ stats.students }}</strong> students registered</li>
+        <li><strong>{{ stats.companies }}</strong> recruiters</li>
+        <li><strong>{{ stats.offers }}</strong> offers this season</li>
+      </ul>
+    </div>
+
+    <div class="hero-visual" aria-hidden="true">
+      <div class="mock mock-main">
+        <div class="mock-head">
+          {{ company_logo(featured.company if featured else 'Infosys') }}
+          <div>
+            <strong>{{ featured.company if featured else 'Infosys' }}</strong>
+            <span>{{ featured.role if featured else 'Systems Engineer' }}</span>
+          </div>
+          <span class="badge badge-eligible">Eligible</span>
+        </div>
+        <div class="mock-row">
+          <div><span>Package</span><strong>{{ featured.package_label if featured else '4.5' }} LPA</strong></div>
+          <div><span>Location</span><strong>{{ (featured.location if featured else '') or 'On campus' }}</strong></div>
+          <div><span>Apply by</span><strong>{{ featured.deadline|date if featured else 'Soon' }}</strong></div>
+        </div>
+        <p class="mock-label">Your application</p>
+        {% set steps = (all_stages|rejectattr('kind', 'equalto', 'rejected')|list)[:4] %}
+        <ol class="mock-steps" style="grid-template-columns: repeat({{ steps|length or 1 }}, 1fr)">
+          {% for s in steps %}
+            {% if loop.index < steps|length - 1 %}<li class="done">{{ icon('check') }}<span>{{ s.name }}</span></li>
+            {% elif loop.index == steps|length - 1 %}<li class="now"><i></i><span>{{ s.name }}</span></li>
+            {% else %}<li><i></i><span>{{ s.name }}</span></li>{% endif %}
+          {% endfor %}
+        </ol>
+      </div>
+      <div class="mock mock-score">
+        <div class="ring" style="--p: 80"><span>80%</span></div>
+        <div><strong>Resume match</strong><span>4 of 5 skills found</span></div>
+      </div>
+      <div class="mock mock-note">
+        {{ icon('award') }}
+        <div><strong>Offer received</strong><span>Selected for the final round</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if companies %}
+<section class="logos">
+  <div class="wrap">
+    <p>Companies hiring through the placement cell</p>
+    <div class="logo-row">
+      {% for c in companies %}<span>{{ c }}</span>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section" id="stats">
+  <div class="wrap">
+    <div class="stat-band">
+      <div><strong>{{ stats.rate }}%</strong><span>Placement rate</span></div>
+      <div><strong>{{ '%g'|format(stats.highest) }} <small>LPA</small></strong><span>Highest package</span></div>
+      <div><strong>{{ '%g'|format(stats.average) }} <small>LPA</small></strong><span>Average package</span></div>
+      <div><strong>{{ stats.applications }}</strong><span>Applications processed</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="wrap">
+    <div class="section-head center">
+      <span class="kicker">How it works</span>
+      <h2>Four steps from registration to offer</h2>
+      <p>No more chasing notices and forwarded messages. Everything you need for placement season lives in your dashboard.</p>
+    </div>
+    <ol class="steps">
+      <li>
+        <span class="step-num">1</span>
+        <h3>Create your profile</h3>
+        <p>Register with your roll number, branch and CGPA, then upload your resume once.</p>
+      </li>
+      <li>
+        <span class="step-num">2</span>
+        <h3>Find eligible drives</h3>
+        <p>The portal compares your CGPA, branch and backlogs with each drive's criteria automatically.</p>
+      </li>
+      <li>
+        <span class="step-num">3</span>
+        <h3>Apply in one click</h3>
+        <p>Submit your application before the deadline and see how well your resume matches the role.</p>
+      </li>
+      <li>
+        <span class="step-num">4</span>
+        <h3>Track every stage</h3>
+        <p>Follow each application through every round of selection, right up to the offer.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="section section-alt" id="features">
+  <div class="wrap">
+    <div class="section-head center">
+      <span class="kicker">Features</span>
+      <h2>Built for students and the placement cell</h2>
+      <p>One platform that removes the paperwork from campus recruitment.</p>
+    </div>
+    <div class="feature-grid">
+      <article class="feature">
+        <span class="feature-icon">{{ icon('shield') }}</span>
+        <h3>Automatic eligibility</h3>
+        <p>Minimum CGPA, allowed branches and backlog limits are checked before an application is accepted.</p>
+      </article>
+      <article class="feature">
+        <span class="feature-icon">{{ icon('target') }}</span>
+        <h3>Resume match score</h3>
+        <p>Your PDF or Word resume is read and compared with the skills the company asked for.</p>
+      </article>
+      <article class="feature">
+        <span class="feature-icon">{{ icon('clock') }}</span>
+        <h3>Live status tracking</h3>
+        <p>Know exactly where each application stands, with deadlines and drive dates on your dashboard.</p>
+      </article>
+      <article class="feature">
+        <span class="feature-icon">{{ icon('list') }}</span>
+        <h3>Ranked shortlists</h3>
+        <p>The placement cell sees applicants sorted by match score and exports lists to CSV in one click.</p>
+      </article>
+      <article class="feature">
+        <span class="feature-icon">{{ icon('chart') }}</span>
+        <h3>Placement analytics</h3>
+        <p>Placement rate, offers, packages and branch-wise results update automatically.</p>
+      </article>
+      <article class="feature">
+        <span class="feature-icon">{{ icon('scan') }}</span>
+        <h3>Face check-in</h3>
+        <p>Shortlisted students check in for interviews at a kiosk that verifies their face.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="drives">
+  <div class="wrap">
+    <div class="section-head split">
+      <div>
+        <span class="kicker">Open now</span>
+        <h2>Current placement drives</h2>
+      </div>
+      <a href="{{ url_for('main.drives') }}" class="btn btn-outline">View all drives {{ icon('arrow') }}</a>
+    </div>
+    {% if drives %}
+    <div class="drive-grid">
+      {% for d in drives %}
+        {% include "_public_drive_card.html" %}
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-card">No drives are open right now. New drives are announced here first.</div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="wrap split-grid">
+    <div>
+      <span class="kicker">For the placement cell</span>
+      <h2>Run the whole season from one dashboard</h2>
+      <p class="lead-sm">Post a drive once with its rules and required skills. The portal collects applications, ranks candidates and keeps the numbers ready for every review meeting.</p>
+      <ul class="check-points">
+        <li>{{ icon('check') }} Post, edit and close drives in minutes</li>
+        <li>{{ icon('check') }} Move candidates through each round with one click</li>
+        <li>{{ icon('check') }} Download shortlists for recruiters as CSV</li>
+        <li>{{ icon('check') }} Branch-wise placement report, always up to date</li>
+      </ul>
+    </div>
+    <div class="mock mock-panel" aria-hidden="true">
+      <div class="mock-panel-head"><strong>Placement by branch</strong><span>This season</span></div>
+      {% for row in [('CSE', 72), ('IT', 64), ('ECE', 58), ('ME', 41), ('EE', 36)] %}
+      <div class="mock-bar"><span>{{ row[0] }}</span><div><i style="width: {{ row[1] }}%"></i></div><b>{{ row[1] }}%</b></div>
+      {% endfor %}
+      <p class="mock-caption">Sample view of the analytics page</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <div class="wrap faq-wrap">
+    <div class="section-head">
+      <span class="kicker">FAQ</span>
+      <h2>Questions students ask</h2>
+      <p>Can't find an answer? Write to the placement cell using the form below.</p>
+    </div>
+    <div class="faq">
+      <details open>
+        <summary>Who can register on the portal?</summary>
+        <p>Every student of {{ site.institution }}, in any programme or branch, can create an account with their university roll number. One account per roll number is allowed.</p>
+      </details>
+      <details>
+        <summary>How is my eligibility decided?</summary>
+        <p>Each drive has a minimum CGPA, a maximum number of active backlogs and can be limited to certain programmes, branches or batches. Your profile is compared with these rules and you can apply only if you meet all of them.</p>
+      </details>
+      <details>
+        <summary>What is the resume match score?</summary>
+        <p>When you apply, the text of your resume is compared with the skills listed by the company. The score is the percentage of those skills found in your resume. Keep your resume updated to improve it.</p>
+      </details>
+      <details>
+        <summary>Can I withdraw an application?</summary>
+        <p>Yes, while it is still in the Applied stage and the drive deadline has not passed. Once you are shortlisted, contact the placement cell instead.</p>
+      </details>
+      <details>
+        <summary>Which resume formats are accepted?</summary>
+        <p>PDF, DOCX and TXT files up to 5 MB. Scanned image PDFs cannot be read for the match score, so upload a text based PDF.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" id="contact">
+  <div class="wrap contact-grid">
+    <div>
+      <span class="kicker">Contact</span>
+      <h2>Hiring from {{ site.institution }}?</h2>
+      <p class="lead-sm">Recruiters, alumni and students can reach the {{ site.cell_name }} here. We reply within two working days.</p>
+      <ul class="contact-list">
+        <li>{{ icon('building') }}<div><strong>{{ site.cell_name }}</strong><span>{{ site.address or site.institution }}</span></div></li>
+        {% if site.email %}<li>{{ icon('mail') }}<div><strong>Email</strong><span><a href="mailto:{{ site.email }}">{{ site.email }}</a></span></div></li>{% endif %}
+        {% if site.phone %}<li>{{ icon('phone') }}<div><strong>Phone</strong><span>{{ site.phone }}</span></div></li>{% endif %}
+        {% if site.office_hours %}<li>{{ icon('clock') }}<div><strong>Office hours</strong><span>{{ site.office_hours }}</span></div></li>{% endif %}
+        <li>{{ icon('users') }}<div><strong>Campus recruitment</strong><span>On-campus, off-campus and virtual drives</span></div></li>
+      </ul>
+    </div>
+    <form method="post" action="{{ url_for('main.contact') }}" class="card contact-form form">
+      {{ csrf() }}
+      <div class="form-row">
+        <div class="form-group">
+          <label for="c-name">Your name</label>
+          <input type="text" id="c-name" name="name" value="{{ form.get('name', '') }}" minlength="2" maxlength="100" required>
+        </div>
+        <div class="form-group">
+          <label for="c-email">Email</label>
+          <input type="email" id="c-email" name="email" value="{{ form.get('email', '') }}" maxlength="120" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="c-org">Company or organisation <span class="muted">(optional)</span></label>
+        <input type="text" id="c-org" name="organisation" value="{{ form.get('organisation', '') }}" maxlength="150">
+      </div>
+      <div class="form-group">
+        <label for="c-msg">Message</label>
+        <textarea id="c-msg" name="message" rows="4" minlength="10" maxlength="2000" required placeholder="Tell us about the role, batch or question you have">{{ form.get('message', '') }}</textarea>
+      </div>
+      <button type="submit" class="btn btn-secondary btn-block">{{ icon('send') }} Send message</button>
+    </form>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="wrap cta-inner">
+    <div>
+      <h2>Placement season is on. Don't miss a drive.</h2>
+      <p>Create your account, upload your resume and start applying today.</p>
+    </div>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Get started {{ icon('arrow') }}</a>
+  </div>
+</section>
+{% endblock %}

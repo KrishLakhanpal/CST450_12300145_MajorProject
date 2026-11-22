@@ -1,0 +1,65 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, empty, csrf, company_logo %}
+{% block title %}Drives{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Company drives</h1>
+    <p class="page-sub">{{ drives|length }} drive(s)</p>
+  </div>
+  <a href="{{ url_for('admin.new_drive') }}" class="btn btn-primary">{{ icon('plus') }} Post new drive</a>
+</div>
+
+<div class="toolbar">
+  <form method="get" class="search">
+    <input type="search" name="q" value="{{ search }}" maxlength="100" aria-label="Search" placeholder="Search company or role">
+    <button type="submit" class="btn btn-secondary">Search</button>
+  </form>
+</div>
+
+<div class="card">
+  {% if drives %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Company</th><th>Package</th><th>Deadline</th><th>Drive date</th><th>Applicants</th><th>Status</th><th class="right">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for d in drives %}
+        <tr>
+          <td>
+            <div class="cell-company">
+              {{ company_logo(d.company) }}
+              <div>
+                <span class="strong">{{ d.company }}</span>
+                <span class="muted small block">{{ d.role }}{% if d.job_type %} &middot; {{ d.job_type }}{% endif %}</span>
+              </div>
+            </div>
+          </td>
+          <td>{{ d.package_label }} LPA</td>
+          <td>{{ d.deadline|date }}</td>
+          <td>{{ d.drive_date|date }}</td>
+          <td>{{ d.applications|length }}</td>
+          <td><span class="badge {{ 'badge-eligible' if d.is_open else 'badge-closed' }}">{{ 'Open' if d.is_open else 'Closed' }}</span></td>
+          <td class="right">
+            <div class="actions">
+              <a href="{{ url_for('admin.applicants', drive_id=d.id) }}" class="btn btn-secondary btn-sm">Applicants</a>
+              <a href="{{ url_for('admin.bulk_apply', drive_id=d.id) }}" class="icon-btn" title="Apply for students" aria-label="Apply for students">{{ icon('users') }}</a>
+              <a href="{{ url_for('admin.questions', drive_id=d.id) }}" class="icon-btn" title="Application questions" aria-label="Questions">{{ icon('list') }}</a>
+              <a href="{{ url_for('admin.edit_drive', drive_id=d.id) }}" class="icon-btn" title="Edit" aria-label="Edit">{{ icon('edit') }}</a>
+              <form method="post" action="{{ url_for('admin.delete_drive', drive_id=d.id) }}" data-confirm="Delete {{ d.company }} and all its applications?">
+                {{ csrf() }}
+                <button type="submit" class="icon-btn icon-btn-danger" title="Delete" aria-label="Delete">{{ icon('trash') }}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty('No drives found', 'Post a new drive to start receiving applications.') }}
+  {% endif %}
+</div>
+{% endblock %}

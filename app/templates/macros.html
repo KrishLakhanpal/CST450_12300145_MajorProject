@@ -1,0 +1,132 @@
+{% macro icon(name, cls='') -%}
+  <svg class="icon {{ cls }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ ICONS[name]|safe }}</svg>
+{%- endmacro %}
+
+{% macro avatar(user, size='') %}
+  {% if user.photo %}
+    <img src="{{ url_for('main.photo', user_id=user.id) }}" alt="{{ user.name }}" class="avatar avatar-{{ size }}">
+  {% else %}
+    <span class="avatar avatar-{{ size }}">{{ user.initials }}</span>
+  {% endif %}
+{% endmacro %}
+
+{% macro stage_badge(stage) %}
+  <span class="badge badge-stage" style="--c: {{ stage.color }}">{{ stage.name }}</span>
+{% endmacro %}
+
+{% macro option_select(name, options, current, label, id=None, parent=None) %}
+  <select id="{{ id or name }}" name="{{ name }}" {{ 'required' if options }}
+          {% if parent %}data-parent-select="{{ parent }}"{% endif %}>
+    <option value="">{{ 'Select' if options else 'No ' ~ label|lower ~ ' set up' }}</option>
+    {% for o in options %}
+    <option value="{{ o.id }}" data-parents="{{ o.parent_ids }}" {{ 'selected' if current|string == o.id|string }}>{{ o.name }}{{ '' if o.active else ' (hidden)' }}</option>
+    {% endfor %}
+  </select>
+{% endmacro %}
+
+{% macro option_checks(name, options, selected) %}
+  {% if options %}
+  <div class="checkbox-grid">
+    {% for o in options %}
+    <label class="check"><input type="checkbox" name="{{ name }}" value="{{ o.id }}" {{ 'checked' if o.id|string in selected }}> {{ o.name }}</label>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="hint">This list is empty. Add entries under Settings.</p>
+  {% endif %}
+{% endmacro %}
+
+{% macro field_input(field, value, name) %}
+  {% set req = 'required' if field.required %}
+  {% if field.field_type == 'textarea' %}
+    <textarea id="{{ name }}" name="{{ name }}" rows="3" maxlength="2000" {{ req }}>{{ value }}</textarea>
+  {% elif field.field_type == 'select' %}
+    <select id="{{ name }}" name="{{ name }}" {{ req }}>
+      <option value="">Select</option>
+      {% for o in field.option_list %}<option {{ 'selected' if value == o }}>{{ o }}</option>{% endfor %}
+    </select>
+  {% elif field.field_type == 'yesno' %}
+    <select id="{{ name }}" name="{{ name }}" {{ req }}>
+      <option value="">Select</option>
+      <option {{ 'selected' if value == 'Yes' }}>Yes</option>
+      <option {{ 'selected' if value == 'No' }}>No</option>
+    </select>
+  {% else %}
+    {% set types = {'number': 'number', 'date': 'date', 'url': 'url'} %}
+    <input type="{{ types.get(field.field_type, 'text') }}" id="{{ name }}" name="{{ name }}" value="{{ value }}"
+           {{ 'step=any' if field.field_type == 'number' }} {{ 'maxlength=200' if field.field_type in ('text', 'url') }} {{ req }}>
+  {% endif %}
+{% endmacro %}
+
+{% macro field_group(field, value, name) %}
+  <div class="form-group">
+    <label for="{{ name }}">{{ field.label }}{% if not field.required %} <span class="muted">(optional)</span>{% endif %}</label>
+    {{ field_input(field, value, name) }}
+  </div>
+{% endmacro %}
+
+{% macro csrf() %}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{% endmacro %}
+
+{% macro empty(title, text='', icon_name='list') %}
+  <div class="empty">
+    <span class="empty-icon">{{ icon(icon_name) }}</span>
+    <p class="empty-title">{{ title }}</p>
+    {% if text %}<p class="muted">{{ text }}</p>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro company_logo(name, size='') %}
+  {% set palette = ['navy', 'gold', 'green', 'blue', 'purple', 'rose'] %}
+  <span class="company-logo logo-{{ palette[(name|length) % 6] }} {{ size }}">{{ name[0]|upper }}</span>
+{% endmacro %}
+
+{% macro score_bar(score) %}
+  <div class="score">
+    <div class="progress"><div class="progress-fill" style="width: {{ score }}%"></div></div>
+    <span>{{ '%g'|format(score) }}%</span>
+  </div>
+{% endmacro %}
+
+{% macro error_summary(errors) %}
+  {% if errors %}
+  <div class="error-summary" role="alert">
+    <strong>Please check these fields:</strong>
+    <ul>{% for message in errors.values() %}<li>{{ message }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro flashes() %}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-list">
+      {% for category, message in messages %}
+      <div class="flash flash-{{ category }}">
+        {{ icon('check' if category == 'success' else 'x') }}
+        <span>{{ message }}</span>
+        <button type="button" class="flash-close" aria-label="Close">&times;</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+{% endmacro %}
+
+{% macro donut(segments, total, label='applications') %}
+  {% set ns = namespace(parts=[]) %}
+  {% for s in segments if s.count %}
+    {% set ns.parts = ns.parts + [s.stage.color ~ ' ' ~ s.start|round(2) ~ '% ' ~ s.end|round(2) ~ '%'] %}
+  {% endfor %}
+  <div class="donut-wrap">
+    <div class="donut" style="background: {{ 'conic-gradient(' ~ ns.parts|join(', ') ~ ')' if total else '#edf0f5' }}">
+      <div class="donut-hole"><strong>{{ total }}</strong><span>{{ label }}</span></div>
+    </div>
+    <ul class="legend">
+      {% for s in segments %}
+      <li><span class="dot" style="background: {{ s.stage.color }}"></span>{{ s.stage.name }}<strong>{{ s.count }}</strong></li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endmacro %}

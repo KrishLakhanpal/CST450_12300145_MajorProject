@@ -1,0 +1,141 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, csrf, empty, stage_badge, avatar %}
+{% block title %}Interviews - {{ application.student.name }}{% endblock %}
+{% block content %}
+{% set a = application %}
+{% set s = a.student %}
+{% if form and not editing %}
+  {% set v = form %}
+{% elif editing %}
+  {% set v = form if form else {'round_name': editing.round_name, 'mode': editing.mode,
+              'date': editing.scheduled_at.date().isoformat(), 'time': editing.scheduled_at.strftime('%H:%M'),
+              'duration': editing.duration, 'venue': editing.venue, 'meeting_link': editing.meeting_link,
+              'instructions': editing.instructions} %}
+{% else %}
+  {% set v = {'round_name': 'Round ' ~ (a.interviews|length + 1)} %}
+{% endif %}
+
+<a href="{{ url_for('admin.applicants', drive_id=a.drive_id) }}" class="back-link">&larr; {{ a.drive.company }} applicants</a>
+
+{% if moved %}
+<div class="notice">
+  {{ icon('calendar') }}
+  <div><strong>{{ s.name }} is now in {{ a.stage.name }}.</strong> Schedule the interview below, or do it later.</div>
+  <a href="{{ url_for('admin.applicants', drive_id=a.drive_id) }}" class="btn btn-outline btn-sm">Skip for now</a>
+</div>
+{% endif %}
+
+<div class="card person-card">
+  {{ avatar(s, 'lg') }}
+  <div class="grow">
+    <h1>{{ s.name }}</h1>
+    <p class="page-sub">{{ s.roll_no }} &middot; {{ s.course }}</p>
+    <div class="chips">
+      <span class="chip">{{ icon('briefcase') }} {{ a.drive.company }} &middot; {{ a.drive.role }}</span>
+      {% if s.phone %}<span class="chip">{{ icon('phone') }} {{ s.phone }}</span>{% endif %}
+      <a href="mailto:{{ s.email }}" class="chip chip-link">{{ icon('mail') }} {{ s.email }}</a>
+      {% if s.resume %}<a href="{{ url_for('main.resume', user_id=s.id) }}" target="_blank" class="chip chip-link">{{ icon('file') }} Resume</a>{% endif %}
+    </div>
+  </div>
+  <div class="person-stats">
+    <div><span>Stage</span>{{ stage_badge(a.stage) }}</div>
+    <div><span>Match</span><strong>{{ '%g'|format(a.match_score) }}%</strong></div>
+    <div><span>Rounds</span><strong>{{ a.interviews|length }}</strong></div>
+  </div>
+</div>
+
+<div class="grid grid-main">
+  <div class="stack">
+    <div class="section-title">
+      <h2>Interview rounds</h2>
+      <span class="muted small">Each round is scheduled separately. Record the result after it is over.</span>
+    </div>
+
+    {% for i in a.interviews %}
+    <article class="panel round-card {{ 'is-past' if not i.is_upcoming }}" id="round-{{ i.id }}">
+      <div class="round-head">
+        <span class="date-chip"><b>{{ i.scheduled_at.strftime('%d') }}</b>{{ i.scheduled_at.strftime('%b') }}</span>
+        <div class="grow">
+          <h3>{{ loop.index }}. {{ i.round_name }}</h3>
+          <p class="muted small">{{ i.scheduled_at.strftime('%A, %d %b %Y') }} &middot; {{ i.scheduled_at.strftime('%I:%M %p') }} &middot; {{ i.duration }} min</p>
+        </div>
+        <span class="badge result-{{ i.outcome|lower|replace(' ', '-') }}">{{ i.outcome }}</span>
+      </div>
+
+      <ul class="round-facts">
+        <li>{{ icon('pin' if i.mode != 'Online' else 'send') }}
+          <span>{{ i.mode }}</span>
+          {% if i.mode == 'Online' and i.meeting_link %}<a href="{{ i.meeting_link }}" target="_blank" rel="noopener">{{ i.meeting_link }}</a>
+          {% elif i.venue %}<strong>{{ i.venue }}</strong>{% endif %}
+        </li>
+        {% if i.instructions %}<li>{{ icon('list') }}<span class="prewrap">{{ i.instructions }}</span></li>{% endif %}
+      </ul>
+
+      {% if i.outcome != 'Pending' or i.feedback %}
+      <div class="round-result">
+        <p><strong>Result:</strong> {{ i.outcome }}{% if i.score is not none %} &middot; <strong>Score:</strong> {{ '%g'|format(i.score) }}/100{% endif %}
+          <span class="muted small">&middot; {{ 'Shared with student' if i.result_shared else 'Not shared with student' }}</span></p>
+        {% if i.feedback %}<p class="prewrap small">{{ i.feedback }}</p>{% endif %}
+      </div>
+      {% endif %}
+
+      <div class="round-actions">
+        <details class="result-form" {{ 'open' if not i.is_upcoming and i.outcome == 'Pending' }}>
+          <summary class="btn btn-secondary btn-sm">{{ icon('award') }} {{ 'Update result' if i.outcome != 'Pending' else 'Record result' }}</summary>
+          <form method="post" action="{{ url_for('admin.interview_result', interview_id=i.id) }}" class="form">
+            {{ csrf() }}
+            <div class="form-row">
+              <div class="form-group">
+                <label for="result-{{ i.id }}">Result</label>
+                <select id="result-{{ i.id }}" name="result" required>
+                  {% for r in results %}<option {{ 'selected' if i.outcome == r }}>{{ r }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="score-{{ i.id }}">Score out of 100 <span class="muted">(optional)</span></label>
+                <input type="number" id="score-{{ i.id }}" name="score" min="0" max="100" step="0.5"
+                       value="{{ '%g'|format(i.score) if i.score is not none else '' }}">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="feedback-{{ i.id }}">Remarks <span class="muted">(optional)</span></label>
+              <textarea id="feedback-{{ i.id }}" name="feedback" rows="2" maxlength="1000"
+                        placeholder="Strengths, areas to improve, next steps">{{ i.feedback or '' }}</textarea>
+            </div>
+            <label class="check"><input type="checkbox" name="share" value="1" {{ 'checked' if i.result_shared }}>
+              Share the result with the student (sends a notification and email)</label>
+            <button type="submit" class="btn btn-primary btn-sm">{{ icon('check') }} Save result</button>
+          </form>
+        </details>
+        <div class="actions">
+          {% if i.is_upcoming %}
+          <a href="{{ url_for('admin.edit_interview', interview_id=i.id) }}" class="btn btn-outline btn-sm">{{ icon('edit') }} Reschedule</a>
+          {% endif %}
+          <form method="post" action="{{ url_for('admin.delete_interview', interview_id=i.id) }}"
+                data-confirm="Remove this round?{{ ' The student will be told it is cancelled.' if i.is_upcoming }}">
+            {{ csrf() }}
+            <button type="submit" class="icon-btn icon-btn-danger" title="Remove round">{{ icon('trash') }}</button>
+          </form>
+        </div>
+      </div>
+    </article>
+    {% else %}
+    <div class="panel">{{ empty('No rounds scheduled yet', 'Use the form to schedule the first round.', 'calendar') }}</div>
+    {% endfor %}
+  </div>
+
+  <form method="post" action="{{ url_for('admin.edit_interview', interview_id=editing.id) if editing else url_for('admin.interviews', app_id=a.id) }}"
+        class="panel form sticky-panel" data-main-form>
+    {{ csrf() }}
+    <div class="panel-head">
+      <h2>{{ 'Reschedule: ' ~ editing.round_name if editing else 'Schedule a round' }}</h2>
+    </div>
+    <datalist id="round-suggestions">
+      {% for r in ['Aptitude test', 'Group discussion', 'Technical interview', 'Coding round', 'Managerial round', 'HR interview'] %}<option value="{{ r }}">{% endfor %}
+    </datalist>
+    {% include "admin/_interview_fields.html" %}
+    <button type="submit" class="btn btn-primary btn-block">{{ icon('calendar') }} {{ 'Save and notify student' if editing else 'Schedule and notify student' }}</button>
+    {% if editing %}<a href="{{ url_for('admin.interviews', app_id=a.id) }}" class="btn btn-outline btn-block mt-sm">Cancel</a>{% endif %}
+  </form>
+</div>
+{% endblock %}

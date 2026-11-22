@@ -1,0 +1,99 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, csrf, empty %}
+{% block title %}{{ OPTION_KINDS[kind][0] }}{% endblock %}
+{% block content %}
+{% set plural, singular = OPTION_KINDS[kind] %}
+{% include "setup/_tabs.html" %}
+
+<div class="grid grid-main">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>{{ plural }}</h2>
+      <span class="muted small">{{ options|length }} in the list</span>
+    </div>
+    {% if options %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Name and order</th>{% if parent_kind %}<th>Linked to</th>{% endif %}<th>Used by</th><th>Status</th><th class="right">Actions</th></tr></thead>
+        <tbody>
+          {% for o in options %}
+          <tr class="{{ 'row-muted' if not o.active }}">
+            <td>
+              <form method="post" action="{{ url_for('setup.update_option', option_id=o.id) }}" class="inline-form">
+                {{ csrf() }}
+                <input type="text" name="name" value="{{ o.name }}" aria-label="Name" maxlength="100" required>
+                <input type="number" name="position" value="{{ o.position }}" min="0" max="999" step="1" class="input-order" aria-label="Order" title="Order">
+                <button type="submit" class="btn btn-outline btn-sm">Save</button>
+              </form>
+            </td>
+            {% if parent_kind %}
+            <td>
+              {% if o.parents %}
+                <div class="chips">{% for p in o.parents %}<span class="chip">{{ p.name }}</span>{% endfor %}</div>
+              {% else %}
+                <span class="muted small">All {{ OPTION_KINDS[parent_kind][0]|lower }}</span>
+              {% endif %}
+              <a href="{{ url_for('setup.option_links', option_id=o.id) }}" class="small">Change</a>
+            </td>
+            {% endif %}
+            <td>{{ usage[o.id] }}</td>
+            <td><span class="badge {{ 'badge-eligible' if o.active else 'badge-muted' }}">{{ 'Shown' if o.active else 'Hidden' }}</span></td>
+            <td class="right">
+              <div class="actions">
+                <form method="post" action="{{ url_for('setup.toggle_option', option_id=o.id) }}">
+                  {{ csrf() }}
+                  <button type="submit" class="btn btn-outline btn-sm">{{ 'Hide' if o.active else 'Show' }}</button>
+                </form>
+                <form method="post" action="{{ url_for('setup.delete_option', option_id=o.id) }}" data-confirm="Delete {{ o.name }}?">
+                  {{ csrf() }}
+                  <button type="submit" class="icon-btn icon-btn-danger" title="Delete" {{ 'disabled' if usage[o.id] }}>{{ icon('trash') }}</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {{ empty('The list is empty', 'Add the first ' ~ singular|lower ~ ' using the form.', 'list') }}
+    {% endif %}
+  </div>
+
+  <aside class="stack">
+    <form method="post" class="panel form" data-main-form>
+      {{ csrf() }}
+      <div class="panel-head"><h2>Add {{ singular|lower }}</h2></div>
+      <div class="form-group">
+        <label for="name">Name</label>
+        <input type="text" id="name" name="name" value="{{ form.get('name', '') }}" maxlength="100"
+               {% if kind == 'batch' %}pattern="\d{4}(\-\d{4})?" title="A year such as 2026, or a range such as 2022-2026." placeholder="2026"{% endif %} required>
+      </div>
+      {% if parent_kind %}
+      <div class="form-group">
+        <label>Belongs to departments</label>
+        {% set picked = form.getlist('parents') if form else [] %}
+        <div class="checkbox-list">
+          {% for p in parents %}
+          <label class="check"><input type="checkbox" name="parents" value="{{ p.id }}" {{ 'checked' if p.id|string in picked }}> {{ p.name }}</label>
+          {% endfor %}
+        </div>
+        <p class="hint">Leave empty to make it available for every {{ OPTION_KINDS[parent_kind][1]|lower }}.</p>
+      </div>
+      {% endif %}
+      <button type="submit" class="btn btn-primary btn-block">{{ icon('plus') }} Add</button>
+    </form>
+    <div class="panel tip">
+      <h3>How this list is used</h3>
+      {% if kind == 'job_type' %}
+      <p>Job types are chosen when posting a drive and shown to students on the drive card.</p>
+      {% elif kind == 'branch' %}
+      <p>Link each branch to its department. Students then see only the branches of the department they choose.</p>
+      {% else %}
+      <p>Students pick their {{ singular|lower }} when they register. Drives can be limited to selected {{ plural|lower }}.</p>
+      {% endif %}
+      <p>Entries that are in use cannot be deleted. Hide them to remove them from forms while keeping existing records.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

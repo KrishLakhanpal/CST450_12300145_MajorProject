@@ -1,0 +1,85 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, csrf, stage_badge %}
+{% block title %}Application stages{% endblock %}
+{% block content %}
+{% include "setup/_tabs.html" %}
+
+<div class="grid grid-main">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Application stages</h2>
+      <span class="muted small">New applications start in the first "In progress" stage</span>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Stage</th><th>Settings</th><th>Applications</th><th class="right"></th></tr></thead>
+        <tbody>
+          {% for s in stages %}
+          <tr>
+            <td>{{ stage_badge(s) }}</td>
+            <td>
+              <form method="post" action="{{ url_for('setup.update_stage', stage_id=s.id) }}" class="stage-form">
+                {{ csrf() }}
+                <input type="text" name="name" value="{{ s.name }}" aria-label="Stage name" minlength="2" maxlength="40" required>
+                <input type="color" name="color" value="{{ s.color }}" aria-label="Colour" title="Colour">
+                <select name="kind" aria-label="Type">
+                  {% for k, label in STAGE_KINDS.items() %}<option value="{{ k }}" {{ 'selected' if s.kind == k }}>{{ label }}</option>{% endfor %}
+                </select>
+                <input type="number" name="position" value="{{ s.position }}" min="0" max="999" step="1" class="input-order" aria-label="Order" title="Order">
+                <label class="check" title="Show at the check-in kiosk"><input type="checkbox" name="checkin" value="1" {{ 'checked' if s.checkin }}> Kiosk</label>
+                <label class="check" title="Ask to schedule interviews when a student is moved here"><input type="checkbox" name="schedule" value="1" {{ 'checked' if s.schedule }}> Schedule</label>
+                <button type="submit" class="btn btn-outline btn-sm">Save</button>
+              </form>
+            </td>
+            <td>{{ usage.get(s.id, 0) }}</td>
+            <td class="right">
+              <form method="post" action="{{ url_for('setup.delete_stage', stage_id=s.id) }}" data-confirm="Delete stage {{ s.name }}?">
+                {{ csrf() }}
+                <button type="submit" class="icon-btn icon-btn-danger" title="Delete" {{ 'disabled' if usage.get(s.id) }}>{{ icon('trash') }}</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <aside class="stack">
+    <form method="post" class="panel form" data-main-form>
+      {{ csrf() }}
+      <div class="panel-head"><h2>Add stage</h2></div>
+      <div class="form-group">
+        <label for="name">Name</label>
+        <input type="text" id="name" name="name" value="{{ form.get('name', '') }}" placeholder="e.g. Aptitude test, HR round" minlength="2" maxlength="40" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="color">Colour</label>
+          <input type="color" id="color" name="color" value="#3b74c4">
+        </div>
+        <div class="form-group">
+          <label for="position">Order</label>
+          <input type="number" id="position" name="position" value="{{ form.get('position', stages|length) }}" min="0" max="999" step="1">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="kind">Type</label>
+        <select id="kind" name="kind">
+          {% for k, label in STAGE_KINDS.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <label class="check"><input type="checkbox" name="checkin" value="1"> Show these students at the check-in kiosk</label>
+      <label class="check"><input type="checkbox" name="schedule" value="1"> Ask to schedule interviews when a student is moved here</label>
+      <button type="submit" class="btn btn-primary btn-block">{{ icon('plus') }} Add stage</button>
+    </form>
+    <div class="panel tip">
+      <h3>Stage types</h3>
+      <p><strong>In progress</strong> stages are steps of the selection process. Students can withdraw only while in the first one.</p>
+      <p><strong>Offer</strong> stages count the student as placed in the statistics.</p>
+      <p><strong>Rejected</strong> stages close the application.</p>
+      <p><strong>Schedule</strong> opens the interview scheduling page as soon as a student is moved to that stage.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

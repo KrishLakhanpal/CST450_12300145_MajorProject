@@ -1,0 +1,154 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, company_logo, stage_badge, csrf, score_bar, field_group %}
+{% block title %}{{ drive.company }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('student.drives') }}" class="back-link">&larr; All drives</a>
+
+<div class="drive-header card">
+  {{ company_logo(drive.company) }}
+  <div class="drive-header-text">
+    <h1>{{ drive.company }}</h1>
+    <p class="page-sub">{{ drive.role }}{% if drive.job_type %} &middot; {{ drive.job_type }}{% endif %}{% if drive.location %} &middot; {{ drive.location }}{% endif %}</p>
+  </div>
+  <div class="drive-package">
+    <strong>{{ drive.package_label }} LPA</strong>
+    <span class="muted small">CTC</span>
+  </div>
+</div>
+
+<div class="grid grid-main">
+  <div class="stack">
+    <div class="card">
+      <h2 class="card-title">About the role</h2>
+      <p class="prewrap">{{ drive.description or 'No description provided.' }}</p>
+      {% if drive.skill_list %}
+      <h3 class="sub-title">Skills required</h3>
+      <div class="chips">
+        {% for skill in drive.skill_list %}
+          <span class="chip {{ 'chip-match' if application and skill in application.matched_list }}">{{ skill }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Eligibility</h2>
+      <ul class="check-list">
+        {% for rule, mine, passed in checks %}
+        <li class="{{ 'ok' if passed else 'fail' }}">{{ rule }} <span class="muted">(yours: {{ mine }})</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    {% if application and application.interviews %}
+    <div class="card">
+      <h2 class="card-title">Interview schedule</h2>
+      <ul class="timeline">
+        {% for i in application.interviews %}
+        <li class="{{ 'muted' if not i.is_upcoming }}">
+          <span class="date-chip"><b>{{ i.scheduled_at.strftime('%d') }}</b>{{ i.scheduled_at.strftime('%b') }}</span>
+          <div class="grow">
+            <strong>{{ i.round_name }}</strong>
+            <span class="muted small block">{{ i.scheduled_at.strftime('%A, %d %b %Y at %I:%M %p') }} &middot; {{ i.duration }} minutes</span>
+            <span class="small block">{{ i.mode }}:
+              {% if i.mode == 'Online' and i.meeting_link %}<a href="{{ i.meeting_link }}" target="_blank" rel="noopener">Join meeting</a>
+              {% else %}{{ i.venue or 'Details to follow' }}{% endif %}</span>
+            {% if i.instructions %}<span class="muted small block prewrap">{{ i.instructions }}</span>{% endif %}
+            {% if i.result_shared %}
+            <div class="round-result">
+              <p><strong>Result:</strong> {{ i.outcome }}{% if i.score is not none %} &middot; <strong>Score:</strong> {{ '%g'|format(i.score) }}/100{% endif %}</p>
+              {% if i.feedback %}<p class="small prewrap">{{ i.feedback }}</p>{% endif %}
+            </div>
+            {% endif %}
+          </div>
+          {% if i.result_shared %}<span class="badge result-{{ i.outcome|lower|replace(' ', '-') }}">{{ i.outcome }}</span>
+          {% elif not i.is_upcoming %}<span class="badge badge-muted">Done</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if application and application.answers %}
+    <div class="card">
+      <h2 class="card-title">Your answers</h2>
+      <ul class="meta-list">
+        {% for q in drive.questions %}
+        <li><span>{{ q.label }}</span>{{ application.answer_to(q) or '-' }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+
+  <aside class="stack">
+    <div class="card">
+      <h2 class="card-title">Important dates</h2>
+      <ul class="meta-list">
+        <li><span>Apply by</span>{{ drive.deadline|date }}</li>
+        <li><span>Drive date</span>{{ drive.drive_date|date }}</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      {% if application %}
+        <h2 class="card-title">Your application</h2>
+        <ul class="meta-list">
+          <li><span>Stage</span>{{ stage_badge(application.stage) }}</li>
+          <li><span>Applied on</span>{{ application.applied_at|date }}</li>
+          <li><span>Checked in</span>{{ 'Yes' if application.checked_in else 'No' }}</li>
+        </ul>
+        <p class="label-sm">Resume match</p>
+        {{ score_bar(application.match_score) }}
+        {% if application.has_offer_details %}
+        <div class="offer-box">
+          <p class="offer-title">{{ icon('award') }} Your offer</p>
+          <ul class="meta-list">
+            <li><span>Package</span><strong>{{ '%g'|format(application.offer_package) }} LPA</strong></li>
+            <li><span>Designation</span>{{ application.offer_designation or drive.role }}</li>
+            {% if application.offer_location %}<li><span>Location</span>{{ application.offer_location }}</li>{% endif %}
+            {% if application.joining_date %}<li><span>Joining date</span>{{ application.joining_date|date }}</li>{% endif %}
+          </ul>
+          {% if application.offer_notes %}<p class="small prewrap">{{ application.offer_notes }}</p>{% endif %}
+        </div>
+        {% endif %}
+        {% if can_withdraw %}
+        <form method="post" action="{{ url_for('student.withdraw', app_id=application.id) }}" data-confirm="Withdraw this application?">
+          {{ csrf() }}
+          <button type="submit" class="btn btn-outline-danger btn-block">Withdraw application</button>
+        </form>
+        {% endif %}
+      {% elif not drive.is_open %}
+        <h2 class="card-title">Applications closed</h2>
+        <p class="muted">The deadline for this drive was {{ drive.deadline|date }}.</p>
+      {% elif issues %}
+        <h2 class="card-title">Not eligible</h2>
+        <ul class="plain-list">
+          {% for issue in issues %}<li>{{ issue }}</li>{% endfor %}
+        </ul>
+      {% elif not current_user.resume %}
+        <h2 class="card-title">Resume required</h2>
+        <p class="muted">Upload your resume before applying.</p>
+        <a href="{{ url_for('student.profile') }}#resume" class="btn btn-secondary btn-block">Upload resume</a>
+      {% elif missing_fields %}
+        <h2 class="card-title">Complete your profile</h2>
+        <p class="muted">Fill in these required details before applying:</p>
+        <ul class="plain-list">
+          {% for f in missing_fields %}<li>{{ f.label }}</li>{% endfor %}
+        </ul>
+        <a href="{{ url_for('student.profile') }}" class="btn btn-secondary btn-block">Go to profile</a>
+      {% else %}
+        <h2 class="card-title">Apply</h2>
+        <p class="muted">Your resume <strong>{{ current_user.resume_name }}</strong> will be shared with the recruiter.</p>
+        <form method="post" action="{{ url_for('student.apply', drive_id=drive.id) }}" class="form">
+          {{ csrf() }}
+          {% for q in drive.questions %}
+            {{ field_group(q, form.get('q_' ~ q.id, ''), 'q_' ~ q.id) }}
+          {% endfor %}
+          <button type="submit" class="btn btn-primary btn-block">Apply now</button>
+        </form>
+      {% endif %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

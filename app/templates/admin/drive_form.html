@@ -1,0 +1,114 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, csrf, option_select, option_checks %}
+{% block title %}{{ 'Edit Drive' if drive else 'New Drive' }}{% endblock %}
+{% block content %}
+{% if form %}
+  {% set v = form %}
+  {% set picked = {'programs': form.getlist('programs'), 'branches': form.getlist('branches'), 'batches': form.getlist('batches')} %}
+{% elif drive %}
+  {% set v = {
+    'company': drive.company, 'role': drive.role, 'job_type': drive.job_type_id, 'location': drive.location,
+    'package': '%g'|format(drive.package), 'package_max': '%g'|format(drive.package_max) if drive.package_max else '',
+    'min_cgpa': '%g'|format(drive.min_cgpa),
+    'max_backlogs': drive.max_backlogs, 'skills': drive.skills, 'description': drive.description,
+    'drive_date': drive.drive_date.isoformat(), 'deadline': drive.deadline.isoformat()} %}
+  {% set picked = {'programs': drive.programs|map(attribute='id')|map('string')|list,
+                   'branches': drive.branches|map(attribute='id')|map('string')|list,
+                   'batches': drive.batches|map(attribute='id')|map('string')|list} %}
+{% else %}
+  {% set v = {'min_cgpa': '0', 'max_backlogs': '0'} %}
+  {% set picked = {'programs': [], 'branches': [], 'batches': []} %}
+{% endif %}
+
+<a href="{{ url_for('admin.drives') }}" class="back-link">&larr; All drives</a>
+<div class="page-header">
+  <div>
+    <h1>{{ 'Edit drive' if drive else 'Post a new drive' }}</h1>
+    <p class="page-sub">Eligibility rules are checked automatically when students apply.</p>
+  </div>
+  {% if drive %}
+  <a href="{{ url_for('admin.questions', drive_id=drive.id) }}" class="btn btn-outline">{{ icon('list') }} Application questions ({{ drive.questions|length }})</a>
+  {% endif %}
+</div>
+
+<form method="post" class="form card form-card">
+  {{ csrf() }}
+  <h2 class="card-title">Company and role</h2>
+  <div class="form-row">
+    <div class="form-group">
+      <label for="company">Company name</label>
+      <input type="text" id="company" name="company" value="{{ v.get('company', '') }}" minlength="2" maxlength="100" required>
+    </div>
+    <div class="form-group">
+      <label for="role">Job role</label>
+      <input type="text" id="role" name="role" value="{{ v.get('role', '') }}" placeholder="Any role, e.g. Software Engineer, Sales Executive" minlength="2" maxlength="100" required>
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-group">
+      <label for="job_type">Job type</label>
+      {{ option_select('job_type', options_for('job_type', drive.job_type if drive else None), v.get('job_type', ''), 'job type') }}
+    </div>
+    <div class="form-group">
+      <label for="location">Job location</label>
+      <input type="text" id="location" name="location" value="{{ v.get('location', '') }}" maxlength="100">
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-group">
+      <label for="package">Package from (LPA)</label>
+      <input type="number" id="package" name="package" step="0.01" min="0.1" max="500" value="{{ v.get('package', '') }}" required>
+    </div>
+    <div class="form-group">
+      <label for="package_max">Package up to (LPA) <span class="muted">(optional)</span></label>
+      <input type="number" id="package_max" name="package_max" step="0.01" min="0.1" max="500" value="{{ v.get('package_max', '') }}">
+      <p class="hint">Fill this for a range such as 5 to 8 LPA. Leave empty for a fixed package.</p>
+    </div>
+  </div>
+  <div class="form-group">
+    <label for="description">Description</label>
+    <textarea id="description" name="description" rows="5" maxlength="5000">{{ v.get('description', '') }}</textarea>
+  </div>
+
+  <h2 class="card-title">Eligibility</h2>
+  <div class="form-row">
+    <div class="form-group">
+      <label for="min_cgpa">Minimum CGPA</label>
+      <input type="number" id="min_cgpa" name="min_cgpa" step="0.01" min="0" max="10" value="{{ v.get('min_cgpa', '') }}">
+    </div>
+    <div class="form-group">
+      <label for="max_backlogs">Maximum active backlogs</label>
+      <input type="number" id="max_backlogs" name="max_backlogs" min="0" max="50" step="1" value="{{ v.get('max_backlogs', '') }}">
+    </div>
+  </div>
+  <p class="hint form-hint">Tick the groups this drive is open to. Leave a group empty to allow everyone in it.</p>
+  {% for name, kind, label in [('programs', 'program', 'Programmes'), ('branches', 'branch', 'Branches'), ('batches', 'batch', 'Batches')] %}
+  <div class="form-group">
+    <label>{{ label }} <a href="{{ url_for('setup.lists', kind=kind) }}" class="small">Manage list</a></label>
+    {{ option_checks(name, options_for(kind), picked[name]) }}
+  </div>
+  {% endfor %}
+  <div class="form-group">
+    <label for="skills">Required skills</label>
+    <input type="text" id="skills" name="skills" value="{{ v.get('skills', '') }}" placeholder="python, sql, communication" maxlength="1600">
+    <p class="hint">Comma separated. Used to calculate each applicant's resume match score.</p>
+  </div>
+
+  <h2 class="card-title">Schedule</h2>
+  <div class="form-row">
+    <div class="form-group">
+      <label for="deadline">Application deadline</label>
+      <input type="date" id="deadline" name="deadline" value="{{ v.get('deadline', '') }}" {% if not drive %}min="{{ today_iso }}"{% endif %} required>
+    </div>
+    <div class="form-group">
+      <label for="drive_date">Drive date</label>
+      <input type="date" id="drive_date" name="drive_date" value="{{ v.get('drive_date', '') }}" {% if not drive %}min="{{ today_iso }}"{% endif %} required>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{{ 'Save changes' if drive else 'Post drive' }}</button>
+    <a href="{{ url_for('admin.drives') }}" class="btn btn-outline">Cancel</a>
+  </div>
+</form>
+{% endblock %}

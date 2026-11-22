@@ -1,0 +1,39 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, empty, csrf %}
+{% block title %}Enquiries{% endblock %}
+{% block content %}
+{% include "helpdesk/_inbox_tabs.html" %}
+
+{% if enquiries %}
+<div class="msg-cards">
+  {% for e in enquiries %}
+  <article class="panel msg-card {{ 'unread' if not e.is_read }}">
+    <div class="msg-head">
+      <span class="avatar">{{ e.name[0]|upper }}</span>
+      <div>
+        <strong>{{ e.name }}</strong>
+        <span class="muted small block">
+          <a href="mailto:{{ e.email }}">{{ e.email }}</a>{% if e.organisation %} &middot; {{ e.organisation }}{% endif %}
+        </span>
+      </div>
+      <span class="muted small">{{ e.created_at|datetime }}</span>
+    </div>
+    <p class="prewrap">{{ e.message }}</p>
+    <div class="actions left">
+      <a href="mailto:{{ e.email }}" class="btn btn-secondary btn-sm">{{ icon('send') }} Reply</a>
+      <form method="post" action="{{ url_for('admin.toggle_enquiry', enquiry_id=e.id) }}">
+        {{ csrf() }}
+        <button type="submit" class="btn btn-outline btn-sm">{{ icon('check') }} Mark as {{ 'unread' if e.is_read else 'read' }}</button>
+      </form>
+      <form method="post" action="{{ url_for('admin.delete_enquiry', enquiry_id=e.id) }}" data-confirm="Delete this enquiry?">
+        {{ csrf() }}
+        <button type="submit" class="btn btn-outline-danger btn-sm">{{ icon('trash') }} Delete</button>
+      </form>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="panel">{{ empty('Inbox is empty', 'Messages from recruiters and students will appear here.', 'mail') }}</div>
+{% endif %}
+{% endblock %}

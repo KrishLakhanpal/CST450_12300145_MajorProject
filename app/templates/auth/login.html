@@ -1,0 +1,26 @@
+{% extends "layout_auth.html" %}
+{% from "macros.html" import icon, csrf %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<h1>Welcome back</h1>
+<p class="muted auth-sub">Log in to continue to your placement dashboard.</p>
+<form method="post" class="form">
+  {{ csrf() }}
+  <div class="form-group">
+    <label for="email">Email</label>
+    <div class="input-icon">{{ icon('mail') }}<input type="email" id="email" name="email" value="{{ form.get('email', '') }}" placeholder="you@example.com" maxlength="120" required autofocus></div>
+  </div>
+  <div class="form-group">
+    <div class="label-row">
+      <label for="password">Password</label>
+      <a href="{{ url_for('auth.forgot_password') }}" class="small">Forgot password?</a>
+    </div>
+    <div class="input-icon">{{ icon('key') }}<input type="password" id="password" name="password" placeholder="Your password" maxlength="128" required></div>
+  </div>
+  <label class="check">
+    <input type="checkbox" name="remember" value="1"> Keep me logged in
+  </label>
+  <button type="submit" class="btn btn-primary btn-block btn-lg">Login {{ icon('arrow') }}</button>
+</form>
+<p class="auth-switch">New student? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+{% endblock %}

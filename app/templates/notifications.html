@@ -1,0 +1,38 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, csrf, empty %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Notifications</h1>
+    <p class="page-sub">{{ current_user.unread_count }} unread</p>
+  </div>
+  {% if current_user.unread_count %}
+  <form method="post" action="{{ url_for('main.read_all_notifications') }}">
+    {{ csrf() }}
+    <button type="submit" class="btn btn-outline">{{ icon('check') }} Mark all as read</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="panel">
+  {% if items %}
+  <ul class="note-list">
+    {% for n in items %}
+    <li class="{{ 'unread' if not n.is_read }}">
+      <a href="{{ url_for('main.open_notification', note_id=n.id) }}">
+        <span class="note-icon">{{ icon('bell') }}</span>
+        <div>
+          <strong>{{ n.title }}</strong>
+          {% if n.message %}<p class="prewrap note-text">{{ n.message|truncate(400) }}</p>{% endif %}
+          <span class="muted small">{{ n.created_at|datetime }}</span>
+        </div>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    {{ empty('No notifications yet', 'New drives you are eligible for and updates on your applications appear here.', 'bell') }}
+  {% endif %}
+</div>
+{% endblock %}

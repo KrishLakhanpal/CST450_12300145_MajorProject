@@ -1,0 +1,40 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, empty, avatar %}
+{% block title %}Inbox{% endblock %}
+{% block content %}
+{% include "helpdesk/_inbox_tabs.html" %}
+
+<div class="toolbar">
+  <div class="tabs">
+    {% for s in ['Open', 'Answered', 'Closed'] %}
+    <a href="{{ url_for('helpdesk.inbox', status=s) }}" class="{{ 'active' if status == s }}">{{ 'Waiting for reply' if s == 'Open' else s }} <span class="count">{{ counts[s] }}</span></a>
+    {% endfor %}
+    <a href="{{ url_for('helpdesk.inbox', status='all') }}" class="{{ 'active' if status not in counts }}">All</a>
+  </div>
+</div>
+
+<div class="panel">
+  {% if tickets %}
+  <ul class="ticket-list">
+    {% for t in tickets %}
+    <li>
+      <a href="{{ url_for('helpdesk.ticket', ticket_id=t.id) }}">
+        {{ avatar(t.student, 'sm') }}
+        <div class="grow">
+          <strong>{{ t.subject }}</strong>
+          <span class="muted small block">{{ t.student.name }} &middot; {{ t.student.roll_no }} &middot; {{ t.category }}{% if t.drive %} &middot; {{ t.drive.company }}{% endif %}</span>
+          <p class="ticket-preview">{{ t.messages[-1].body|truncate(140) }}</p>
+        </div>
+        <div class="ticket-meta">
+          <span class="badge ticket-{{ t.status|lower }}">{{ 'Waiting for reply' if t.status == 'Open' else t.status }}</span>
+          <span class="muted small">{{ t.updated_at|datetime }}</span>
+        </div>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    {{ empty('Nothing here', 'Student queries will appear here.', 'mail') }}
+  {% endif %}
+</div>
+{% endblock %}

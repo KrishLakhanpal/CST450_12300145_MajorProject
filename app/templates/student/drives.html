@@ -1,0 +1,35 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, empty %}
+{% block title %}Drives{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Placement drives</h1>
+    <p class="page-sub">Companies recruiting through the placement cell.</p>
+  </div>
+</div>
+
+<div class="toolbar">
+  <div class="tabs">
+    <a href="{{ url_for('student.drives', view='open', q=search) }}" class="{{ 'active' if view == 'open' }}">Open</a>
+    <a href="{{ url_for('student.drives', view='eligible', q=search) }}" class="{{ 'active' if view == 'eligible' }}">Eligible for me</a>
+    <a href="{{ url_for('student.drives', view='all', q=search) }}" class="{{ 'active' if view == 'all' }}">All drives</a>
+  </div>
+  <form method="get" class="search">
+    <input type="hidden" name="view" value="{{ view }}">
+    <input type="search" name="q" value="{{ search }}" maxlength="100" aria-label="Search" placeholder="Search company or role">
+    <button type="submit" class="btn btn-secondary">Search</button>
+  </form>
+</div>
+
+{% if drives %}
+<div class="grid grid-3">
+  {% for drive in drives %}
+    {% set application = applied.get(drive.id) %}
+    {% include "student/_drive_card.html" %}
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">{{ empty('No drives found', 'Try another filter or check back later.') }}</div>
+{% endif %}
+{% endblock %}

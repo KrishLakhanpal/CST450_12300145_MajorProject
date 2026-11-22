@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, flashes, error_summary %}
+{% block body_class %}site{% endblock %}
+{% block body %}
+<header class="site-nav" id="top">
+  <div class="wrap site-nav-inner">
+    <a href="{{ url_for('main.index') }}" class="brand">
+      <span class="brand-mark">{{ site.short_name }}</span>
+      <span class="brand-text">Placement Portal<small>{{ site.institution }}{{ ", " ~ site.city if site.city }}</small></span>
+    </a>
+    <button class="nav-toggle" type="button" aria-label="Menu" data-toggle="site-links">{{ icon('menu') }}</button>
+    <nav class="site-links" id="site-links">
+      <a href="{{ url_for('main.index') }}#how">How it works</a>
+      <a href="{{ url_for('main.index') }}#features">Features</a>
+      <a href="{{ url_for('main.drives') }}" class="{{ 'active' if request.endpoint == 'main.drives' }}">Open drives</a>
+      <a href="{{ url_for('main.index') }}#faq">FAQ</a>
+      <a href="{{ url_for('main.index') }}#contact">Contact</a>
+      <span class="site-links-actions">
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Go to dashboard</a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="btn btn-ghost">Login</a>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Register</a>
+        {% endif %}
+      </span>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap site-flash">{{ flashes() }}
+      {{ error_summary(errors) }}</div>
+
+{% block content %}{% endblock %}
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-about">
+      <a href="{{ url_for('main.index') }}" class="brand">
+        <span class="brand-mark">{{ site.short_name }}</span>
+        <span class="brand-text">Placement Portal<small>{{ site.institution }}{{ ", " ~ site.city if site.city }}</small></span>
+      </a>
+      <p>The official placement platform of the {{ site.cell_name }}. Drives, applications, shortlists and results in one place.</p>
+    </div>
+    <div>
+      <h4>Students</h4>
+      <a href="{{ url_for('auth.register') }}">Create account</a>
+      <a href="{{ url_for('auth.login') }}">Login</a>
+      <a href="{{ url_for('main.drives') }}">Open drives</a>
+      <a href="{{ url_for('main.index') }}#faq">FAQ</a>
+    </div>
+    <div>
+      <h4>Recruiters</h4>
+      <a href="{{ url_for('main.index') }}#contact">Hire from {{ site.short_name }}</a>
+      <a href="{{ url_for('main.index') }}#features">How we shortlist</a>
+      <a href="{{ url_for('main.index') }}#stats">Placement record</a>
+    </div>
+    <div>
+      <h4>Contact</h4>
+      {% if site.address %}<p class="footer-line">{{ icon('pin') }} {{ site.address }}</p>{% endif %}
+      {% if site.email %}<p class="footer-line">{{ icon('mail') }} <a href="mailto:{{ site.email }}">{{ site.email }}</a></p>{% endif %}
+      {% if site.phone %}<p class="footer-line">{{ icon('phone') }} {{ site.phone }}</p>{% endif %}
+      {% if site.office_hours %}<p class="footer-line">{{ icon('clock') }} {{ site.office_hours }}</p>{% endif %}
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <span>&copy; {{ today_year }} {{ site.institution }}{{ ", " ~ site.city if site.city }}</span>
+    <a href="#top">Back to top</a>
+  </div>
+</footer>
+{% endblock %}

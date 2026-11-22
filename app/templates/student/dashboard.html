@@ -1,0 +1,134 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, avatar, stage_badge, empty, company_logo %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+{% set u = current_user %}
+
+<section class="welcome">
+  <div class="welcome-text">
+    <span class="welcome-hi">Welcome back</span>
+    <h1>{{ u.name }}</h1>
+    <p>{{ u.roll_no }} &middot; {{ u.course }} &middot; CGPA {{ '%g'|format(u.cgpa or 0) }} &middot; {{ u.backlogs or 0 }} backlog(s)</p>
+  </div>
+  <div class="welcome-progress">
+    <div class="ring ring-light" style="--p: {{ u.profile_completion }}"><span>{{ u.profile_completion }}%</span></div>
+    <div>
+      <strong>Profile strength</strong>
+      {% if u.missing_profile_items %}
+        <span>Next: {{ u.missing_profile_items[0] }}</span>
+        <a href="{{ url_for('student.profile') }}">Complete profile {{ icon('arrow') }}</a>
+      {% else %}
+        <span>Your profile is complete.</span>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% if not u.resume %}
+<div class="notice">
+  {{ icon('upload') }}
+  <div><strong>Upload your resume to start applying.</strong> Every application needs a resume on file.</div>
+  <a href="{{ url_for('student.profile') }}#resume" class="btn btn-secondary btn-sm">Upload now</a>
+</div>
+{% endif %}
+
+<div class="kpis">
+  <div class="kpi"><span class="kpi-icon tone-blue">{{ icon('file') }}</span><div><span>Applications</span><strong>{{ total }}</strong></div></div>
+  <div class="kpi"><span class="kpi-icon tone-gold">{{ icon('clock') }}</span><div><span>In progress</span><strong>{{ active }}</strong></div></div>
+  <div class="kpi"><span class="kpi-icon tone-green">{{ icon('award') }}</span><div><span>Offers</span><strong>{{ offers }}</strong></div></div>
+  <div class="kpi"><span class="kpi-icon tone-purple">{{ icon('briefcase') }}</span><div><span>Open drives for you</span><strong>{{ eligible_count }}</strong></div></div>
+</div>
+
+<div class="grid grid-main">
+  <div class="stack">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Recommended for you</h2>
+        <a href="{{ url_for('student.drives', view='eligible') }}" class="link-arrow">All eligible {{ icon('arrow') }}</a>
+      </div>
+      {% if recommended %}
+      <div class="grid grid-3 tight">
+        {% for drive in recommended %}
+          {% set application = None %}
+          {% include "student/_drive_card.html" %}
+        {% endfor %}
+      </div>
+      {% else %}
+        {{ empty('Nothing new to apply for', 'You have applied to every open drive you are eligible for.', 'briefcase') }}
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Recent applications</h2>
+        <a href="{{ url_for('student.applications') }}" class="link-arrow">View all {{ icon('arrow') }}</a>
+      </div>
+      {% if recent %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Company</th><th>Applied on</th><th>Match</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for a in recent %}
+            <tr>
+              <td>
+                <div class="cell-company">
+                  {{ company_logo(a.drive.company, 'sm') }}
+                  <div><a href="{{ url_for('student.drive_detail', drive_id=a.drive_id) }}" class="strong">{{ a.drive.company }}</a><span class="muted small block">{{ a.drive.role }}</span></div>
+                </div>
+              </td>
+              <td>{{ a.applied_at|date }}</td>
+              <td>{{ '%g'|format(a.match_score) }}%</td>
+              <td>{{ stage_badge(a.stage) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        {{ empty('No applications yet', 'Your applications will appear here.', 'file') }}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="panel">
+      <div class="panel-head"><h2>Upcoming interviews</h2></div>
+      {% if upcoming %}
+      <ul class="timeline">
+        {% for i in upcoming %}
+        <li>
+          <span class="date-chip"><b>{{ i.scheduled_at.strftime('%d') }}</b>{{ i.scheduled_at.strftime('%b') }}</span>
+          <div>
+            <a href="{{ url_for('student.drive_detail', drive_id=i.application.drive_id) }}" class="strong">{{ i.application.drive.company }}</a>
+            <span class="muted small block">{{ i.round_name }} &middot; {{ i.scheduled_at.strftime('%I:%M %p') }} &middot; {{ i.mode }}</span>
+            <span class="small block">{{ i.where }}</span>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        {{ empty('No interviews scheduled', 'When the placement cell schedules one, the time and venue appear here.', 'calendar') }}
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Closing soon</h2></div>
+      {% if deadlines %}
+      <ul class="timeline">
+        {% for d in deadlines %}
+        <li>
+          <span class="date-chip {{ 'urgent' if d.days_left <= 3 }}"><b>{{ d.deadline.strftime('%d') }}</b>{{ d.deadline.strftime('%b') }}</span>
+          <div>
+            <a href="{{ url_for('student.drive_detail', drive_id=d.id) }}" class="strong">{{ d.company }}</a>
+            <span class="muted small block">{{ 'Closes today' if d.days_left == 0 else d.days_left ~ ' days left' }} &middot; {{ d.package_label }} LPA</span>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        {{ empty('No deadlines', 'You are all caught up.', 'clock') }}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

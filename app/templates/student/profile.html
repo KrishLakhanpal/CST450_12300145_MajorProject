@@ -1,0 +1,136 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, avatar, csrf, option_select, field_group %}
+{% block title %}My Profile{% endblock %}
+{% block content %}
+{% set u = current_user %}
+<div class="card profile-head">
+  {{ avatar(u, 'lg') }}
+  <div class="profile-info">
+    <h1>{{ u.name }}</h1>
+    <p class="page-sub">{{ u.roll_no }} &middot; {{ u.course }} &middot; {{ u.email }}</p>
+    <div class="chips">
+      <span class="chip">CGPA {{ '%g'|format(u.cgpa or 0) }}</span>
+      <span class="chip">{{ u.backlogs or 0 }} backlog(s)</span>
+      {% if u.phone %}<span class="chip">{{ u.phone }}</span>{% endif %}
+      {% if u.linkedin %}<a href="{{ u.linkedin }}" target="_blank" rel="noopener" class="chip chip-link">LinkedIn</a>{% endif %}
+      {% if u.github %}<a href="{{ u.github }}" target="_blank" rel="noopener" class="chip chip-link">GitHub</a>{% endif %}
+    </div>
+  </div>
+  <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline btn-sm">Change password</a>
+</div>
+
+<div class="grid grid-main">
+  <div class="card">
+    <h2 class="card-title">Edit details</h2>
+    <form method="post" enctype="multipart/form-data" class="form">
+      {{ csrf() }}
+      <div class="form-group">
+        <label for="name">Full name</label>
+        <input type="text" id="name" name="name" value="{{ form.get('name', u.name) }}" minlength="2" maxlength="100" pattern="[\p{L} .'\-]+" title="Use letters, spaces, dots, hyphens and apostrophes only." required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="program">Programme</label>
+          {{ option_select('program', options_for('program', u.program), form.get('program', u.program_id), 'programme') }}
+        </div>
+        <div class="form-group">
+          <label for="department">Department</label>
+          {{ option_select('department', options_for('department', u.department), form.get('department', u.department_id), 'department') }}
+        </div>
+      </div>
+      <div class="form-row form-row-3">
+        <div class="form-group">
+          <label for="branch">Branch / specialisation</label>
+          {{ option_select('branch', options_for('branch', u.branch), form.get('branch', u.branch_id), 'branch', parent='department') }}
+        </div>
+        <div class="form-group">
+          <label for="section">Section</label>
+          <input type="text" id="section" name="section" value="{{ form.get('section', u.section_name or '') }}" maxlength="20"
+             pattern="[A-Za-z0-9]+([ \-][A-Za-z0-9]+)*" title="Letters, numbers, spaces or hyphens, e.g. A, B2 or CSE-1"
+             placeholder="e.g. A or CSE-1" required>
+        </div>
+        <div class="form-group">
+          <label for="batch">Batch</label>
+          {{ option_select('batch', options_for('batch', u.batch), form.get('batch', u.batch_id), 'batch') }}
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="cgpa">CGPA</label>
+          <input type="number" id="cgpa" name="cgpa" step="0.01" min="0" max="10" value="{{ form.get('cgpa', u.cgpa) }}" required>
+        </div>
+        <div class="form-group">
+          <label for="backlogs">Active backlogs</label>
+          <input type="number" id="backlogs" name="backlogs" min="0" max="50" step="1" value="{{ form.get('backlogs', u.backlogs or 0) }}">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="phone">Mobile number</label>
+          <input type="tel" id="phone" name="phone" value="{{ form.get('phone', u.phone or '') }}" placeholder="98765 43210" pattern="(\+91[\s\-]?)?[6-9][0-9\s\-]{9,11}" title="Enter a valid 10 digit mobile number." required>
+        </div>
+        <div class="form-group">
+          <label for="photo">Profile photo</label>
+          <input type="file" id="photo" name="photo" accept=".png,.jpg,.jpeg">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="linkedin">LinkedIn URL</label>
+          <input type="url" id="linkedin" name="linkedin" value="{{ form.get('linkedin', u.linkedin or '') }}" placeholder="https://linkedin.com/in/..." maxlength="200" pattern="https?:\/\/([A-Za-z0-9\-]+\.)*linkedin\.com(\/.*)?" title="Enter a linkedin.com link starting with https://">
+        </div>
+        <div class="form-group">
+          <label for="github">GitHub URL</label>
+          <input type="url" id="github" name="github" value="{{ form.get('github', u.github or '') }}" placeholder="https://github.com/..." maxlength="200" pattern="https?:\/\/([A-Za-z0-9\-]+\.)*github\.com(\/.*)?" title="Enter a github.com link starting with https://">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="bio">About you</label>
+        <textarea id="bio" name="bio" rows="4" maxlength="1000" placeholder="A few lines about your interests and projects">{{ form.get('bio', u.bio or '') }}</textarea>
+      </div>
+      {% if extra_fields %}
+      <h3 class="form-section">Additional details</h3>
+      <div class="form-row">
+        {% for f in extra_fields %}
+          {{ field_group(f, form.get('field_' ~ f.id, u.field_value(f)), 'field_' ~ f.id) }}
+        {% endfor %}
+      </div>
+      {% endif %}
+      <button type="submit" class="btn btn-primary">Save changes</button>
+    </form>
+  </div>
+
+  <aside>
+    <div class="card" id="resume">
+      <h2 class="card-title">Resume</h2>
+      {% if u.resume %}
+        <div class="file-box">
+          <span class="file-icon">{{ u.resume_name.rsplit('.', 1)[-1]|upper }}</span>
+          <div>
+            <p class="strong">{{ u.resume_name }}</p>
+            <a href="{{ url_for('main.resume', user_id=u.id) }}" target="_blank">View file</a>
+          </div>
+        </div>
+      {% else %}
+        <p class="muted">No resume uploaded yet. It is required to apply to drives.</p>
+      {% endif %}
+      <form method="post" action="{{ url_for('student.upload_resume') }}" enctype="multipart/form-data" class="form">
+        {{ csrf() }}
+        <div class="form-group">
+          <label for="resume_file">{{ 'Replace resume' if u.resume else 'Upload resume' }}</label>
+          <input type="file" id="resume_file" name="resume" accept=".pdf,.docx,.txt" required>
+          <p class="hint">PDF, DOCX or TXT, up to 5 MB.</p>
+        </div>
+        <button type="submit" class="btn btn-secondary btn-block">Upload</button>
+      </form>
+    </div>
+
+    {% if u.bio %}
+    <div class="card">
+      <h2 class="card-title">About</h2>
+      <p class="prewrap">{{ u.bio }}</p>
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

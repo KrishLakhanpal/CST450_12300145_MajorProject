@@ -1,0 +1,90 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, csrf %}
+{% block title %}Email settings{% endblock %}
+{% block content %}
+{% include "setup/_tabs.html" %}
+
+<div class="grid grid-main">
+  <form method="post" class="card form" data-main-form>
+    {{ csrf() }}
+    <div class="panel-head">
+      <h2>Email (SMTP) settings</h2>
+      {% if mail.server %}
+        <span class="badge badge-eligible">Email is on</span>
+      {% else %}
+        <span class="badge badge-muted">Email is off</span>
+      {% endif %}
+    </div>
+    <p class="hint form-hint">Used for notifications, interview schedules, offers and password reset links.
+      Get these details from your email provider, for example Brevo: Settings &gt; SMTP &amp; API.</p>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="server">SMTP server</label>
+        <input type="text" id="server" name="server" value="{{ form.get('server', mail.server) }}"
+               placeholder="smtp-relay.brevo.com" maxlength="150" required>
+      </div>
+      <div class="form-group">
+        <label for="port">Port</label>
+        <input type="number" id="port" name="port" value="{{ form.get('port', mail.port or 587) }}"
+               min="1" max="65535" step="1" required>
+        <p class="hint">587 with TLS is the usual choice.</p>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="username">SMTP login</label>
+        <input type="text" id="username" name="username" value="{{ form.get('username', mail.username) }}"
+               placeholder="xxxx@smtp-brevo.com" maxlength="150" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="password">SMTP key / password</label>
+        <input type="password" id="password" name="password" maxlength="200" autocomplete="new-password"
+               placeholder="{{ 'Saved - leave empty to keep it' if mail.password else 'Paste the SMTP key' }}">
+        <p class="hint">{{ 'A key is saved. Paste a new one only to replace it.' if mail.password else 'Not saved yet.' }}</p>
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="sender">Send emails as</label>
+      <input type="text" id="sender" name="sender" value="{{ form.get('sender', mail.sender) }}"
+             placeholder="DAV Placement Cell <placement@example.com>" maxlength="150" required>
+      <p class="hint">Name and email address students see. With Brevo, this address must be a verified sender.</p>
+    </div>
+    <label class="check"><input type="checkbox" name="use_tls" value="1"
+      {{ 'checked' if (form.get('use_tls') if form else mail.use_tls) }}> Use TLS (recommended)</label>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{{ icon('check') }} Save email settings</button>
+    </div>
+  </form>
+
+  <aside class="stack">
+    <form method="post" action="{{ url_for('setup.test_email') }}" class="panel form">
+      {{ csrf() }}
+      <div class="panel-head"><h2>Send a test email</h2></div>
+      <div class="form-group">
+        <label for="test_to">Send to</label>
+        <input type="email" id="test_to" name="test_to" value="{{ form.get('test_to', current_user.email) }}"
+               maxlength="120" required>
+      </div>
+      <button type="submit" class="btn btn-secondary btn-block" {{ 'disabled' if not mail.server }}>{{ icon('send') }} Send test email</button>
+      {% if not mail.server %}<p class="hint">Save the settings first.</p>{% endif %}
+    </form>
+
+    {% if saved_in_portal and mail.server %}
+    <form method="post" action="{{ url_for('setup.disable_email') }}" class="panel"
+          data-confirm="Turn off email sending? Notifications will still appear inside the portal.">
+      {{ csrf() }}
+      <h3 class="card-title">Turn off email</h3>
+      <p class="muted small">Removes the saved server and key. Notifications keep working inside the portal.</p>
+      <button type="submit" class="btn btn-outline-danger btn-block">Turn off email</button>
+    </form>
+    {% endif %}
+
+    <div class="panel tip">
+      <h3>Free providers</h3>
+      <p><strong>Brevo:</strong> 300 emails a day. Server smtp-relay.brevo.com, port 587.</p>
+      <p><strong>Gmail:</strong> about 500 a day. Server smtp.gmail.com, port 587, with a Google App Password.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

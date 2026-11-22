@@ -1,0 +1,69 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, csrf, empty, stage_badge %}
+{% block title %}Schedule interviews - {{ drive.company }}{% endblock %}
+{% block content %}
+{% set v = form %}
+{% set picked = form.getlist('application_ids') if form else [] %}
+<a href="{{ url_for('admin.applicants', drive_id=drive.id) }}" class="back-link">&larr; {{ drive.company }} applicants</a>
+<div class="page-header">
+  <div>
+    <h1>Schedule interviews</h1>
+    <p class="page-sub">{{ drive.company }} &middot; {{ drive.role }}. Pick students and one round; each student gets the next time slot.</p>
+  </div>
+</div>
+
+<div class="toolbar">
+  <div class="tabs">
+    <a href="{{ url_for('admin.bulk_schedule', drive_id=drive.id) }}" class="{{ 'active' if not stage_id }}">All</a>
+    {% for s in all_stages if s.kind == 'open' %}
+    <a href="{{ url_for('admin.bulk_schedule', drive_id=drive.id, stage=s.id) }}" class="{{ 'active' if stage_id == s.id }}">{{ s.name }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<form method="post" class="grid grid-main" data-main-form>
+  {{ csrf() }}
+  <div class="card">
+    {% if apps %}
+    <div class="bulk-bar">
+      <label class="check"><input type="checkbox" data-select-all="application_ids"> Select all {{ apps|length }}</label>
+      <span class="muted small" data-selected-count>0 selected</span>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th></th><th>Student</th><th>Match</th><th>Stage</th><th>Interviews</th></tr></thead>
+        <tbody>
+          {% for a in apps %}
+          <tr>
+            <td><input type="checkbox" name="application_ids" value="{{ a.id }}" class="row-check"
+                       aria-label="Select {{ a.student.name }}" {{ 'checked' if a.id|string in picked }}></td>
+            <td><span class="strong">{{ a.student.name }}</span><span class="muted small block">{{ a.student.course }}</span></td>
+            <td>{{ '%g'|format(a.match_score) }}%</td>
+            <td>{{ stage_badge(a.stage) }}</td>
+            <td>{{ a.upcoming_interviews|length }} upcoming</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {{ empty('No applicants in this stage', '', 'users') }}
+    {% endif %}
+  </div>
+
+  <div class="panel form">
+    <div class="panel-head"><h2>Round details</h2></div>
+    {% set time_label = 'First slot at' %}
+    <datalist id="round-suggestions">
+      {% for r in ['Aptitude test', 'Group discussion', 'Technical interview', 'Coding round', 'Managerial round', 'HR interview'] %}<option value="{{ r }}">{% endfor %}
+    </datalist>
+    {% include "admin/_interview_fields.html" %}
+    <div class="form-group">
+      <label for="gap">Minutes between students</label>
+      <input type="number" id="gap" name="gap" value="{{ v.get('gap', 20) }}" min="0" max="480" step="1">
+      <p class="hint">Students are scheduled in order of resume match. Use 0 to give everyone the same time.</p>
+    </div>
+    <button type="submit" class="btn btn-primary btn-block">{{ icon('calendar') }} Schedule and notify</button>
+  </div>
+</form>
+{% endblock %}

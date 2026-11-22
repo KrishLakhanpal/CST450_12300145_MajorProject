@@ -1,0 +1,45 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon %}
+{% block title %}Email templates{% endblock %}
+{% block content %}
+{% include "setup/_tabs.html" %}
+
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Email templates</h2>
+      <p class="muted small no-margin">What students receive by email and in their notifications. Each stage has its own template.
+        Preview shows the email with sample data.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Template</th><th>When it is sent</th><th>Text</th><th class="right">Actions</th></tr></thead>
+      <tbody>
+        {% for key, title, help_text, placeholders, default_subject, default_body in templates %}
+        <tr>
+          <td class="strong">{{ title }}</td>
+          <td class="muted small">{{ help_text }}</td>
+          <td><span class="badge {{ 'badge-applied' if key in customised else 'badge-muted' }}">{{ 'Customised' if key in customised else 'Default' }}</span></td>
+          <td class="right">
+            <div class="actions">
+              <button type="button" class="btn btn-outline btn-sm" data-preview="{{ url_for('setup.preview_template', key=key) }}"
+                      data-preview-title="{{ title }}">{{ icon('search') }} Preview</button>
+              <a href="{{ url_for('setup.edit_template', key=key) }}" class="btn btn-secondary btn-sm">{{ icon('edit') }} Edit</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<dialog class="preview-dialog" id="preview-dialog">
+  <div class="preview-dialog-head">
+    <strong id="preview-title">Preview</strong>
+    <button type="button" class="icon-btn" data-close-preview aria-label="Close">{{ icon('x') }}</button>
+  </div>
+  <iframe id="preview-frame" title="Email preview" class="email-frame"></iframe>
+</dialog>
+{% endblock %}

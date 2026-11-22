@@ -1,0 +1,14 @@
+{% from "macros.html" import empty %}
+{% if rows %}
+<div class="bars">
+  {% for r in rows %}
+  <div class="bar-row">
+    <span class="bar-label">{{ r.name }}</span>
+    <div class="bar-track"><div class="bar-fill" style="width: {{ r.rate }}%"></div></div>
+    <span class="bar-value">{{ r.placed }}/{{ r.total }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+  {{ empty('No students yet', '', 'users') }}
+{% endif %}

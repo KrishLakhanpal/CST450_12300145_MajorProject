@@ -1,0 +1,61 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, csrf, avatar %}
+{% block title %}{{ ticket.subject }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('helpdesk.inbox') if current_user.is_admin else url_for('helpdesk.student_help') }}" class="back-link">&larr; {{ 'Inbox' if current_user.is_admin else 'Help desk' }}</a>
+<div class="page-header">
+  <div>
+    <h1>{{ ticket.subject }}</h1>
+    <p class="page-sub">
+      {% if current_user.is_admin %}
+        <a href="{{ url_for('admin.student_detail', student_id=ticket.student_id) }}">{{ ticket.student.name }}</a> ({{ ticket.student.roll_no }}) &middot;
+      {% endif %}
+      {{ ticket.category }}{% if ticket.drive %} &middot; {{ ticket.drive.company }} - {{ ticket.drive.role }}{% endif %}
+      &middot; started {{ ticket.created_at|datetime }}
+    </p>
+  </div>
+  <div class="actions">
+    <span class="badge ticket-{{ ticket.status|lower }}">{{ ticket.status }}</span>
+    {% if ticket.status != 'Closed' %}
+    <form method="post" action="{{ url_for('helpdesk.set_status', ticket_id=ticket.id) }}">
+      {{ csrf() }}<input type="hidden" name="status" value="Closed">
+      <button type="submit" class="btn btn-outline btn-sm">{{ icon('check') }} Close query</button>
+    </form>
+    {% elif current_user.is_admin %}
+    <form method="post" action="{{ url_for('helpdesk.set_status', ticket_id=ticket.id) }}">
+      {{ csrf() }}<input type="hidden" name="status" value="Open">
+      <button type="submit" class="btn btn-outline btn-sm">Reopen</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="panel thread">
+  {% for m in ticket.messages %}
+  {% set from_cell = m.author and m.author.is_admin %}
+  <div class="message {{ 'from-cell' if from_cell else 'from-student' }}" {{ 'id=latest' if loop.last }}>
+    {% if m.author %}{{ avatar(m.author, 'sm') }}{% else %}<span class="avatar avatar-sm">PC</span>{% endif %}
+    <div class="bubble">
+      <div class="bubble-head">
+        <strong>{{ (site.cell_name if from_cell else m.author.name) if m.author else site.cell_name }}</strong>
+        <span class="muted small">{{ m.created_at|datetime }}</span>
+      </div>
+      <p class="prewrap">{{ m.body }}</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if ticket.status != 'Closed' or current_user.is_admin %}
+<form method="post" action="{{ url_for('helpdesk.reply', ticket_id=ticket.id) }}" class="panel form">
+  {{ csrf() }}
+  <div class="form-group">
+    <label for="body">{{ 'Reply to student' if current_user.is_admin else 'Add a reply' }}</label>
+    <textarea id="body" name="body" rows="4" minlength="2" maxlength="3000" required>{{ form.get('body', '') }}</textarea>
+  </div>
+  <button type="submit" class="btn btn-primary">{{ icon('send') }} Send reply</button>
+</form>
+{% else %}
+<p class="muted">This query is closed. <a href="{{ url_for('helpdesk.student_help') }}">Raise a new query</a> if you need more help.</p>
+{% endif %}
+{% endblock %}

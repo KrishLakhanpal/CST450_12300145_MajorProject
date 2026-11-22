@@ -1,0 +1,57 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import icon, csrf, stage_badge %}
+{% block title %}Offer - {{ application.student.name }}{% endblock %}
+{% block content %}
+{% set a = application %}
+{% set v = form if form else {
+  'offer_package': '%g'|format(a.offer_package) if a.offer_package is not none else '%g'|format(a.drive.package),
+  'offer_designation': a.offer_designation or a.drive.role,
+  'offer_location': a.offer_location or a.drive.location,
+  'joining_date': a.joining_date.isoformat() if a.joining_date else '',
+  'offer_notes': a.offer_notes or ''} %}
+
+<a href="{{ url_for('admin.applicants', drive_id=a.drive_id) }}" class="back-link">&larr; {{ a.drive.company }} applicants</a>
+<div class="page-header">
+  <div>
+    <h1>Offer details</h1>
+    <p class="page-sub">{{ a.student.name }} ({{ a.student.roll_no }}) &middot; {{ a.drive.company }}, {{ a.drive.role }}
+      &middot; {{ stage_badge(a.stage) }}</p>
+  </div>
+</div>
+
+<form method="post" class="card form form-card narrow">
+  {{ csrf() }}
+  <p class="hint form-hint">The drive offers {{ a.drive.package_label }} LPA. Enter what this student was actually offered.
+    Saving sends the details to the student.</p>
+  <div class="form-row">
+    <div class="form-group">
+      <label for="offer_package">Offered package (LPA)</label>
+      <input type="number" id="offer_package" name="offer_package" value="{{ v.get('offer_package', '') }}"
+             step="0.01" min="0.1" max="500" required>
+    </div>
+    <div class="form-group">
+      <label for="offer_designation">Designation</label>
+      <input type="text" id="offer_designation" name="offer_designation" value="{{ v.get('offer_designation', '') }}" maxlength="100">
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-group">
+      <label for="offer_location">Job location</label>
+      <input type="text" id="offer_location" name="offer_location" value="{{ v.get('offer_location', '') }}" maxlength="100">
+    </div>
+    <div class="form-group">
+      <label for="joining_date">Joining date</label>
+      <input type="date" id="joining_date" name="joining_date" value="{{ v.get('joining_date', '') }}">
+    </div>
+  </div>
+  <div class="form-group">
+    <label for="offer_notes">Notes for the student</label>
+    <textarea id="offer_notes" name="offer_notes" rows="4" maxlength="1000"
+              placeholder="Documents to submit, offer letter details, bond, etc.">{{ v.get('offer_notes', '') }}</textarea>
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{{ icon('award') }} Save and send offer details</button>
+    <a href="{{ url_for('admin.applicants', drive_id=a.drive_id) }}" class="btn btn-outline">Later</a>
+  </div>
+</form>
+{% endblock %}

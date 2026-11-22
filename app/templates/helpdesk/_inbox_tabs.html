@@ -1,0 +1,15 @@
+{% set ep = request.endpoint or '' %}
+<div class="page-header">
+  <div>
+    <h1>Inbox</h1>
+    <p class="page-sub">Queries from students and messages from the website contact form.</p>
+  </div>
+</div>
+<div class="toolbar">
+  <div class="tabs">
+    <a href="{{ url_for('helpdesk.inbox') }}" class="{{ 'active' if ep == 'helpdesk.inbox' }}">Student queries
+      {% if open_queries %}<span class="count">{{ open_queries }} open</span>{% endif %}</a>
+    <a href="{{ url_for('admin.enquiries') }}" class="{{ 'active' if ep == 'admin.enquiries' }}">Website enquiries
+      {% if unread_enquiries %}<span class="count">{{ unread_enquiries }} unread</span>{% endif %}</a>
+  </div>
+</div>

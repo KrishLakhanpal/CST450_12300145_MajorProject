@@ -1,0 +1,20 @@
+{% set ep = request.endpoint or '' %}
+<div class="page-header">
+  <div>
+    <h1>Settings</h1>
+    <p class="page-sub">Configure the portal for your institution. Changes apply everywhere straight away.</p>
+  </div>
+</div>
+<div class="toolbar">
+  <div class="tabs">
+    <a href="{{ url_for('setup.general') }}" class="{{ 'active' if ep == 'setup.general' }}">General</a>
+    {% for kind, names in OPTION_KINDS.items() %}
+    <a href="{{ url_for('setup.lists', kind=kind) }}" class="{{ 'active' if ep == 'setup.lists' and request.view_args.kind == kind }}">{{ names[0] }}</a>
+    {% endfor %}
+    <a href="{{ url_for('setup.stages') }}" class="{{ 'active' if ep == 'setup.stages' }}">Stages</a>
+    <a href="{{ url_for('setup.fields') }}" class="{{ 'active' if 'field' in ep }}">Profile fields</a>
+    <a href="{{ url_for('setup.team') }}" class="{{ 'active' if ep == 'setup.team' }}">Team</a>
+    <a href="{{ url_for('setup.email_settings') }}" class="{{ 'active' if ep == 'setup.email_settings' }}">Email</a>
+    <a href="{{ url_for('setup.email_templates') }}" class="{{ 'active' if 'template' in ep }}">Email templates</a>
+  </div>
+</div>
