@@ -8,7 +8,7 @@
     <div class="hero-copy">
       <span class="pill"><span class="pulse"></span>Placement season {{ site.season }} &middot; {{ stats.open_drives }} drive{{ '' if stats.open_drives == 1 else 's' }} open for applications</span>
       <h1>Your route from <span class="hl">campus</span> to <span class="hl">career</span> starts here.</h1>
-      <p class="lead">The {{ site.institution }} placement portal lists every company drive, checks your eligibility in seconds, scores your resume against the role and keeps you updated until the offer letter.</p>
+      {#<p class="lead">The {{ site.institution }} placement portal lists every company drive, checks your eligibility in seconds, scores your resume against the role and keeps you updated until the offer letter.</p>#}
       <div class="hero-actions">
         <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Create student account {{ icon('arrow') }}</a>
         <a href="{{ url_for('main.drives') }}" class="btn btn-ghost btn-lg">Explore open drives</a>
